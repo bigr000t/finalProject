@@ -2,13 +2,15 @@
 
 import {
   getEnemyAttackInterval,
-  getEnemyCritChance
+  getEnemyCritChance,
+  EFFECT_CONFIG
 } from "./battle.js";
 
 import {
   state,
   getPlayerStats,
   getHighestFloor,
+  COMBAT_CONFIG,
   MAX_STAT_REROLLS,
   canRerollStats,
   canUpgradePassive
@@ -123,7 +125,7 @@ const VISUAL_CONFIG = {
   hitDistance: 12,
   spawnDistance: 55,
 
-  magicBurstHitDuration: 100,
+  magicBurstDuration: EFFECT_CONFIG.magicBurstDuration,
 
   guardDuration: 250
 };
@@ -134,10 +136,14 @@ const VISUAL_CONFIG = {
 const visualState = {
   enemyKey: null,
   playerDead: false,
-  enemyDead: false
+  enemyDead: false,
+  magicBurstAnimation: null
 };
 
 const activeAnimations = new WeakMap();
+
+// 기존 다음 층 버튼의 라벨 보존
+const nextFloorLabel = DOM.nextFloor?.textContent || "다음 층";
 
 
 // ==================== 진행 상태 이름 ====================
@@ -145,6 +151,7 @@ const activeAnimations = new WeakMap();
 const PHASE_NAMES = {
   setup: "준비",
   rolling: "스탯 선택",
+  passiveSetup: "초기 패시브 선택",
   combat: "전투 중",
   reward: "보상 선택",
   shop: "성장 및 상점",
@@ -530,18 +537,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 전사 : 최후의 일격 ====================
 
-    case "lastStrike":
-
-      target = DOM.enemyAvatar;
-      text = `격노 ${event.damage}`;
-      popupType = "counter-attack";
-
-      offsetX = 30;
-      offsetY = -35;
-
-      break;
 
 
     // ==================== 불사의 증표 ====================
@@ -713,60 +709,47 @@ function showDamagePopup(event) {
 
 // ==================== 마력 폭발 연출 ====================
 
-function playMagicBurstEffect(hitCount = 1) {
-
-  if (prefersReducedMotion()) {
-    return;
-  }
+function playMagicBurstEffect(hitCount = 1, totalDuration = VISUAL_CONFIG.magicBurstDuration) {
+  if (prefersReducedMotion()) return;
 
   const target = DOM.enemyAvatar;
+  if (!target || visualState.enemyDead) return;
 
-  if (!target || visualState.enemyDead) {
-    return;
-  }
-
-  const count = Math.max(
-    1,
-    Math.min(6, Math.floor(hitCount))
+  const count = Math.max(1, Math.min(6, Math.floor(hitCount)));
+  const duration = Math.min(
+    VISUAL_CONFIG.magicBurstDuration,
+    Number.isFinite(totalDuration) && totalDuration > 0
+      ? totalDuration
+      : VISUAL_CONFIG.magicBurstDuration
   );
 
-  const frames = [
-    {
-      filter: "none",
-      transform: "translateX(0)"
-    }
-  ];
-
-
-  // 타격 횟수만큼 점멸 및 넉백 연출 생성
-
+  const frames = [{ filter: "none", transform: "translateX(0)" }];
   for (let i = 0; i < count; i++) {
-
     frames.push(
-      {
-        filter:
-          "brightness(2) " +
-          "drop-shadow(0 0 15px #ac68ff)",
-
-        transform: "translateX(6px)"
-      },
-      {
-        filter: "none",
-        transform: "translateX(0)"
-      }
+      { filter: "brightness(2) drop-shadow(0 0 15px #ac68ff)", transform: "translateX(6px)" },
+      { filter: "none", transform: "translateX(0)" }
     );
   }
 
-  playAnimation(
-    target,
-    frames,
-    {
-      duration:
-        VISUAL_CONFIG.magicBurstHitDuration * count,
+  const enemy = state.enemy;
+  const animation = playAnimation(target, frames, {
+    duration,
+    easing: "linear"
+  });
+  if (!animation) return;
 
-      easing: "linear"
+  // 사망 애니메이션이 마지막 마력 폭발을 즉시 끊지 않도록
+  // 연출 종료 후 사망 처리. 실제 전투 판정은 이미 완료된 상태.
+  const burst = { animation, enemy };
+  visualState.magicBurstAnimation = burst;
+  const finish = () => {
+    if (visualState.magicBurstAnimation !== burst) return;
+    visualState.magicBurstAnimation = null;
+    if (state.enemy === enemy && enemy?.currentHp === 0) {
+      playEnemyDeathEffect();
     }
-  );
+  };
+  animation.finished.then(finish, finish);
 }
 
 
@@ -1009,6 +992,10 @@ function playBossSpawnEffect() {
 // ==================== 몬스터 사망 ====================
 
 function playEnemyDeathEffect() {
+
+  if (visualState.magicBurstAnimation?.enemy === state.enemy && state.enemy) {
+    return;
+  }
 
   if (visualState.enemyDead) {
     return;
@@ -1380,6 +1367,7 @@ export function renderEnemy() {
 
     visualState.enemyKey = null;
     visualState.enemyDead = false;
+    visualState.magicBurstAnimation = null;
 
     renderAvatar(
       DOM.enemyAvatar,
@@ -1421,6 +1409,7 @@ export function renderEnemy() {
 
     visualState.enemyKey = enemyKey;
     visualState.enemyDead = false;
+    visualState.magicBurstAnimation = null;
 
     DOM.battleEffects?.replaceChildren();
   }
@@ -1866,103 +1855,55 @@ export function renderShop() {
 // ==================== 패시브 효과 수치 계산 ====================
 
 function getPassiveEffectText(passive, level) {
-
-  if (level === 0) {
-    return "미습득";
-  }
+  if (level === 0) return "미습득";
 
   return passive.effects.map(effect => {
-
-    // 배열 효과 : 레벨별 지정 수치
-    // 마력 폭발 : 레벨과 관계없이 타격당 계수 유지
-    // 일반 효과 : 레벨에 비례하여 증가
-
     const value = Array.isArray(effect.amounts)
-
       ? (effect.amounts[level - 1] ?? 0)
-
-      : effect.type === "attackApRatio"
-
+      : effect.once === true
         ? effect.amount
-
         : effect.amount * level;
 
-    const percent = Number(
-      (value * 100).toFixed(2)
-    );
-
-    const decimal = Number(
-      value.toFixed(3)
-    );
+    const percent = formatPercent(value);
+    const pp = formatPercentPoint(value);
+    const decimal = formatDecimal(value, 4);
 
     switch (effect.type) {
-
-      // ==================== 공통 ====================
-
-      case "percentHp":
-        return `최대 생명력 +${percent}%`;
-
-      case "percentAtk":
-        return `공격력 +${percent}%`;
-
-      case "percentAp":
-        return `주문력 +${percent}%`;
-
-
-      // ==================== 전사 ====================
-
-      case "counterHpRatio":
-        return `반격 피해: 최대 HP의 ${percent}%`;
-
-      case "counterApRatio":
-        return `반격 피해: AP의 ${percent}%`;
-
-      case "apDamageReduction":
-        return `피해 감소: 주문력 점감값 × ${percent}%`;
-
-      case "lowHpAtkBonus":
-        return `저체력 시 공격력 +${percent}%`;
-
-      case "lowHpDamageReduction":
-        return `저체력 시 피해 ${percent}% 감소`;
-
-      case "lowHpExtraDamage":
-        return `저체력 시 ATK의 ${percent}% 추가 피해`;
-
-
-      // ==================== 도적 ====================
-
-      case "flatSpd":
-        return `공격 속도 +${decimal}`;
-
-      case "extraAttackChance":
-        return `추가 공격 확률 +${percent}%p`;
-
-      case "apCritBonus":
-        return `치명타 확률: 주문력 점감값 × ${percent}%p`;
-
-      case "critDamageBonus":
-        return `치명타 피해량 +${percent}%p`;
-
-
-      // ==================== 마법사 ====================
-
-      case "atkToApRatio":
-        return `ATK의 ${percent}%만큼 AP 증가`;
-
-      case "apSpdBonus":
-        return `공격 속도: 주문력 점감값 × ${decimal}`;
-
-      case "attackApRatio":
-        return `타격당 AP의 ${percent}% 추가 피해`;
-
-      case "attackApHits":
-        return `추가 타격 ${value}회`;
-
-      default:
-        return "";
+      case "percentHp": return `최대 생명력 +${percent}`;
+      case "flatAtk": return `고정 공격력 +${decimal}`;
+      case "percentAtk": return `공격력 +${percent}`;
+      case "percentAtkPenalty": return `상시 공격력 -${percent}`;
+      case "percentAp": return `주문력 +${percent}`;
+      case "percentApPenalty": return `상시 주문력 -${percent}`;
+      case "flatSpd": return `공격 속도 +${decimal}`;
+      case "maxSpdPenalty": return `최대 공격 속도 -${decimal}`;
+      case "flatCrit": return `치명타 확률 +${pp}`;
+      case "critPenalty": return `치명타 확률 -${pp}`;
+      case "critDamageBonus": return `치명타 피해량 +${pp}`;
+      case "critDamagePenalty": return `치명타 피해량 -${pp}`;
+      case "basicAttackDamageBonus": return `기본 공격 피해 +${percent}`;
+      case "counterBaseDamage": return `기본 반격 피해 ${decimal}`;
+      case "counterHpRatio": return `반격 피해: 최대 HP의 ${percent} 추가`;
+      case "counterApRatio": return `반격 피해: AP의 ${percent} 추가`;
+      case "indomitableBaseReduction": return `기본 피해 감소 ${decimal}`;
+      case "indomitableDamageRatio": return `추가 감소: 받는 피해 × AP / max(1, ATK) × ${decimal}`;
+      case "indomitableHpCapRatio": return `총 감소 상한: 최대 HP의 ${percent}`;
+      case "berserkHpThreshold": return `발동 조건: HP ${percent} 이하`;
+      case "lowHpBasicAttackDamageBonus": return `발동 중 기본 공격 피해 +${percent}`;
+      case "lowHpAtkDamageReduction": return `발동 중 고정 피해 감소: ATK의 ${percent}`;
+      case "lowHpDamageReductionCap": return `광전사 감소 상한: 최대 HP의 ${percent}`;
+      case "lastStrikeHpThreshold": return `발동 조건: HP ${percent} 이하`;
+      case "lowHpCritBonus": return `발동 중 치명타 확률 +${pp}`;
+      case "lowHpCritDamageBonus": return `발동 중 치명타 피해량 +${pp}`;
+      case "extraAttackChance": return `추가 공격 확률 +${pp}`;
+      case "apCritBonus": return `치명타 확률: AP × ${pp}`;
+      case "apToAtkRatio": return `AP의 ${percent}만큼 공격력 증가`;
+      case "apSpdBonus": return `공격 속도: AP × ${percent}`;
+      case "attackApBaseDamage": return `타격당 기본 피해 ${decimal}`;
+      case "attackApRatio": return `타격당 AP의 ${percent} 추가 피해`;
+      case "attackApHits": return `추가 타격 ${decimal}회`;
+      default: return "";
     }
-
   }).filter(Boolean).join(" / ");
 }
 
@@ -1999,7 +1940,7 @@ export function renderPassives() {
   DOM.passives.replaceChildren();
 
   if (
-    state.phase !== "shop" ||
+    !["shop", "passiveSetup"].includes(state.phase) ||
     !state.player ||
     !state.classKey
   ) {
@@ -2015,8 +1956,11 @@ export function renderPassives() {
 
   pointInfo.className = "passive-point-info";
 
-  pointInfo.textContent =
-    `보유 패시브 포인트: ${state.passivePoints}`;
+  pointInfo.textContent = state.phase === "passiveSetup"
+    ? (state.passivePoints > 0
+        ? `첫 전투 전에 패시브를 선택하세요. (보유 포인트: ${state.passivePoints})`
+        : "초기 패시브 선택 완료. 첫 전투를 시작하세요.")
+    : `보유 패시브 포인트: ${state.passivePoints}`;
 
   DOM.passives.appendChild(pointInfo);
 
@@ -2479,6 +2423,8 @@ export function renderBuild() {
 
     `공격 속도: ${stats.spd.toFixed(2)}`,
 
+    `최대 공격 속도: ${stats.maxSpd.toFixed(2)}`,
+
     `치명타 확률: ${formatPercent(stats.crit)}`,
 
     `치명타 피해량: ${formatPercent(stats.critMultiplier)}`,
@@ -2493,14 +2439,15 @@ export function renderBuild() {
   ];
 
 
-  // ==================== 마법사 기본 공격 공식 ====================
+  // ==================== 클래스별 기본 공격 공식 ====================
 
-  if (state.classKey === "mage") {
-
-    lines.push(
-      "기본 공격 계수: ATK 40% + AP 50%"
-    );
-  }
+  const ratios = classData.basicAttack;
+  const attackParts = [];
+  if (ratios.atkRatio > 0) attackParts.push(`ATK ${formatPercent(ratios.atkRatio)}`);
+  if (ratios.apRatio > 0) attackParts.push(`AP ${formatPercent(ratios.apRatio)}`);
+  lines.push(`기본 공격 계수: ${attackParts.join(" + ")}`);
+  lines.push(`기본 공격 난수: ${formatPercent(COMBAT_CONFIG.playerDamageRandomMin)}~${formatPercent(COMBAT_CONFIG.playerDamageRandomMax)}`);
+  lines.push(`몬스터 공격 난수: ${formatPercent(COMBAT_CONFIG.enemyDamageRandomMin)}~${formatPercent(COMBAT_CONFIG.enemyDamageRandomMax)}`);
 
 
   // ==================== 오만의 왕관 ====================
@@ -2820,6 +2767,7 @@ export function renderBuild() {
     "공격력:": "atk",
     "주문력:": "ap",
     "공격 속도:": "spd",
+    "최대 공격 속도:": "maxSpd",
     "치명타 확률:": "crit",
     "치명타 피해량:": "critMultiplier",
     "기본 공격 피해:": "basicAttackDamage"
@@ -2944,6 +2892,7 @@ function renderLiveBuildStats() {
     switch (key) {
 
       case "spd":
+      case "maxSpd":
 
         text = value.toFixed(2);
 
@@ -3038,6 +2987,7 @@ export function renderConditionalEffects() {
   // ==================== 기본 공격 피해 최종 배율 ====================
 
   if (
+    stats.basicAttackMultiplier !== 1 ||
     stats.damageBonus > 0 ||
     stats.lowHpDamageBonus > 0 ||
     stats.damagePenalty > 0
@@ -3053,7 +3003,7 @@ export function renderConditionalEffects() {
 
     appendEffect(
       `현재 기본 공격 피해 배율: ×${
-        formatDecimal(damageMultiplier)
+        formatDecimal(stats.basicAttackMultiplier * damageMultiplier)
       }`
     );
   }
@@ -3168,51 +3118,39 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 전사 : 광전사의 투지 ====================
+  // ==================== 전사 : 불굴의 의지 ====================
 
-  if (
-    state.classKey === "warrior" &&
-    getPassiveLevel(
-      state.passives,
-      "warrior_berserk"
-    ) > 0
-  ) {
-
-    const active = stats.isLowHp;
-
+  if (stats.indomitableReductionCap > 0) {
     appendEffect(
-
-      `광전사의 투지: ${
-        active ? "[발동 중]" : "[대기 중]"
-      }`,
-
-      active
+      `불굴의 의지: 기본 ${formatNumber(stats.indomitableBaseReduction)} + 받는 피해의 ${formatPercent(stats.indomitableDamageRatio)} 감소 (최대 ${formatNumber(stats.indomitableReductionCap)})`,
+      true
     );
   }
 
+  // ==================== 전사 : 광전사의 투지 ====================
+
+  if (getPassiveLevel(state.passives, "warrior_berserk") > 0) {
+    const active = stats.isBerserk;
+    appendEffect(
+      `광전사의 투지 (HP 50% 이하): ${active ? "[발동 중]" : "[대기 중]"}`,
+      active
+    );
+    if (active) {
+      appendEffect(`기본 공격 피해 +${formatPercent(stats.lowHpBasicAttackDamageBonus)} / 고정 피해 감소 ${formatNumber(stats.berserkFlatDamageReduction)}`, true);
+    }
+  }
 
   // ==================== 전사 : 최후의 일격 ====================
 
-  if (
-    state.classKey === "warrior" &&
-    getPassiveLevel(
-      state.passives,
-      "warrior_last_strike"
-    ) > 0
-  ) {
-
-    const active = stats.isLowHp;
-
+  if (getPassiveLevel(state.passives, "warrior_last_strike") > 0) {
+    const active = stats.isLastStrike;
     appendEffect(
-
-      `최후의 일격: ${
-        stats.attackExtraDamage
-      } 추가 피해 ${
-        active ? "[발동 중]" : "[대기 중]"
-      }`,
-
+      `최후의 일격 (HP 25% 이하): ${active ? "[발동 중]" : "[대기 중]"}`,
       active
     );
+    if (active) {
+      appendEffect(`치명타 확률 +${formatPercentPoint(stats.lowHpCritBonus)} / 치명타 피해량 +${formatPercentPoint(stats.lowHpCritDamageBonus)}`, true);
+    }
   }
 
 
@@ -3341,6 +3279,7 @@ export function renderPanels() {
 
     const canAbandon = [
       "rolling",
+      "passiveSetup",
       "combat",
       "reward",
       "shop"
@@ -3367,10 +3306,12 @@ export function renderPanels() {
     state.phase === "reward"
   );
 
+  const selectingPassive = state.phase === "passiveSetup";
   setVisible(
     DOM.progressPanel,
-    state.phase === "shop"
+    state.phase === "shop" || selectingPassive
   );
+  setVisible(DOM.shopItems, state.phase === "shop");
 
   setVisible(
     DOM.gameOver,
@@ -3379,8 +3320,14 @@ export function renderPanels() {
     state.phase === "victory"
   );
 
-  DOM.nextFloor.disabled =
-    state.phase !== "shop";
+  // 기존 다음 층 버튼을 첫 전투 시작 버튼으로 재사용.
+  // game.js에서 passiveSetup 분기를 처리해야 함.
+  DOM.nextFloor.textContent = selectingPassive
+    ? "첫 전투 시작"
+    : nextFloorLabel;
+  DOM.nextFloor.disabled = selectingPassive
+    ? state.passivePoints !== 0
+    : state.phase !== "shop";
 }
 
 
@@ -3571,21 +3518,7 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 전사 : 최후의 일격 ====================
 
-  if (event.type === "lastStrike") {
-
-    showDamagePopup(event);
-
-    playReflectionEffect();
-
-    addLog(
-      event.message,
-      "counter-attack"
-    );
-
-    return;
-  }
 
 
   // ==================== 가시 장갑 ====================
@@ -3666,7 +3599,8 @@ export function renderBattleEvent(event) {
     if ((event.hit ?? 1) === 1) {
 
       playMagicBurstEffect(
-        event.hitCount ?? 1
+        event.hitCount ?? 1,
+        event.totalDuration ?? VISUAL_CONFIG.magicBurstDuration
       );
     }
 
