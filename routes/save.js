@@ -10,6 +10,16 @@ const router = express.Router();
 // ==================== 저장 설정 ====================
 
 const SAVE_VERSION = 3;
+const INITIAL_PASSIVE_POINTS = 1;
+const IRON_BODY_HP_PER_LEVEL = 0.04;
+const LEGACY_IRON_BODY_HP_PER_LEVEL = 0.03;
+
+// 개편된 클래스 기본 공속 (class.js와 동일)
+const CLASS_BASE_SPD = Object.freeze({
+  warrior: 0.8,
+  rogue: 1.6,
+  mage: 1.0
+});
 const MAX_PASSIVE_LEVEL = 3;
 const MAX_ITEM_STACK = 3;
 
@@ -146,7 +156,7 @@ function skipAdminSave(req, res, next) {
 
 // ==================== 획득 가능한 패시브 포인트 ====================
 
-function getEarnedPassivePoints(clearedFloor) {
+function getEarnedPassivePoints(clearedFloor, legacy = false) {
   if (!isNonNegativeInteger(clearedFloor)) {
     return 0;
   }
@@ -156,6 +166,7 @@ function getEarnedPassivePoints(clearedFloor) {
   const eliteFloors = [10, 50, 150, 190];
 
   return (
+    (legacy ? 0 : INITIAL_PASSIVE_POINTS) +
     cycles * 4 +
     eliteFloors.filter(floor => floor <= remainder).length
   );
@@ -219,7 +230,7 @@ function isValidItems(items) {
 
 // 클라이언트 state.js의 getMaxHp()와 동일한 공식
 
-function getMaxHp(data) {
+function getMaxHp(data, legacy = false) {
   const items = data.items ?? {};
   const passives = data.passives ?? {};
 
@@ -234,7 +245,10 @@ function getMaxHp(data) {
 
   if (data.classKey === "warrior") {
     passivePercentHp +=
-      0.03 * (passives.warrior_iron_body ?? 0);
+      (legacy
+        ? LEGACY_IRON_BODY_HP_PER_LEVEL
+        : IRON_BODY_HP_PER_LEVEL) *
+      (passives.warrior_iron_body ?? 0);
   }
 
 
@@ -344,7 +358,7 @@ function getMaxHp(data) {
 
 // ==================== 리더보드 스냅샷 검증 ====================
 
-function isValidLeaderboardSnapshot(snapshot, data) {
+function isValidLeaderboardSnapshot(snapshot, data, legacy = false) {
 
   // 이전 저장 데이터 호환
   if (snapshot === undefined || snapshot === null) {
@@ -507,7 +521,7 @@ function isValidLeaderboardSnapshot(snapshot, data) {
 
   if (
     spentPoints >
-    getEarnedPassivePoints(snapshot.floor)
+    getEarnedPassivePoints(snapshot.floor, legacy)
   ) {
     return false;
   }
@@ -518,7 +532,7 @@ function isValidLeaderboardSnapshot(snapshot, data) {
 
 // ==================== 저장 데이터 유효성 검사 ====================
 
-function isValidSave(data) {
+function isValidSave(data, legacy = false) {
   if (!isObject(data)) {
     return invalidSave("저장 데이터 없음");
   }
@@ -615,7 +629,7 @@ function isValidSave(data) {
       : data.floor;
 
   const earnedPoints =
-    getEarnedPassivePoints(clearedFloor);
+    getEarnedPassivePoints(clearedFloor, legacy);
 
   if (
     spentPoints + data.passivePoints !== earnedPoints
@@ -676,7 +690,7 @@ function isValidSave(data) {
 
   // ==================== 플레이어 최대 생명력 ====================
 
-  const maxHp = getMaxHp(data);
+  const maxHp = getMaxHp(data, legacy);
 
   if (
     !Number.isFinite(maxHp) ||
@@ -772,13 +786,72 @@ function isValidSave(data) {
   if (
     !isValidLeaderboardSnapshot(
       data.leaderboardSnapshot,
-      data
+      data,
+      legacy
     )
   ) {
     return invalidSave("잘못된 리더보드 스냅샷");
   }
 
   return true;
+}
+
+
+// ==================== 기존 저장 데이터 호환 ====================
+
+// DB에 이미 저장된 이전 규칙의 데이터에만 적용.
+// POST 요청에는 적용하지 않아 초기 포인트의 중복 지급을 방지.
+function migrateLegacySave(data) {
+  if (
+    !isObject(data) ||
+    data.version !== SAVE_VERSION ||
+    !Object.hasOwn(CLASS_PASSIVES, data.classKey) ||
+    !["combat", "reward", "shop"].includes(data.phase) ||
+    !Number.isSafeInteger(data.floor) ||
+    data.floor < 1 ||
+    !isObject(data.passives) ||
+    !isNonNegativeInteger(data.passivePoints)
+  ) {
+    return data;
+  }
+
+  const levels = Object.values(data.passives);
+  if (!levels.every(level =>
+    Number.isInteger(level) &&
+    level >= 1 &&
+    level <= MAX_PASSIVE_LEVEL
+  )) {
+    return data;
+  }
+
+  const clearedFloor = data.phase === "combat"
+    ? data.floor - 1
+    : data.floor;
+
+  const spentPoints = levels.reduce((sum, level) => sum + level, 0);
+  const totalPoints = spentPoints + data.passivePoints;
+
+  // 이미 신규 규칙으로 저장된 데이터는 그대로 반환.
+  if (totalPoints !== getEarnedPassivePoints(clearedFloor, true)) {
+    return data;
+  }
+
+  // 이전 규칙에서 정상적이었던 저장 데이터만 변환.
+  if (!isValidSave(data, true)) {
+    return data;
+  }
+
+  return {
+    ...data,
+    passivePoints: data.passivePoints + INITIAL_PASSIVE_POINTS,
+    player: {
+      ...data.player,
+      base: {
+        ...data.player.base,
+        spd: CLASS_BASE_SPD[data.classKey]
+      }
+    }
+  };
 }
 
 
@@ -831,8 +904,11 @@ router.get(
       }
 
 
-      // 저장 데이터 검증
-      if (!isValidSave(saveData)) {
+      // 초기 패시브 포인트 도입 이전 세이브 호환
+      const normalizedData = migrateLegacySave(saveData);
+
+      // 신규 규칙에 따른 저장 데이터 검증
+      if (!isValidSave(normalizedData)) {
         return res.json({
           success: true,
           save: null,
@@ -842,7 +918,7 @@ router.get(
 
       return res.json({
         success: true,
-        save: saveData,
+        save: normalizedData,
         updatedAt: row.updated_at
       });
 
