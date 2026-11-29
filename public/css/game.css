@@ -1,3 +1,4 @@
+
 /* ==================== 게임 전체 영역 ==================== */
 
 .game-container,
@@ -8,11 +9,10 @@
 .game-container {
   display: flex;
   flex-direction: column;
-
   width: 100%;
   min-width: 0;
-
   gap: 20px;
+  font-family: var(--font-game);
 }
 
 
@@ -20,32 +20,24 @@
 
 .arena {
   display: grid;
-
-  grid-template-columns:
-    minmax(0, 2fr) minmax(0, 1fr);
-
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   align-items: stretch;
-
   gap: 16px;
 
-  position: sticky;
-  top: 12px;
-
-  z-index: 10;
+  /* 전투 화면 상단 고정 해제 */
+  position: static;
+  top: auto;
+  z-index: auto;
 }
 
 .combat,
 .log {
   min-width: 0;
-
   background-color: var(--card);
-
   border: 1px solid var(--border);
   border-top: 2px solid var(--gold-dark);
-  border-radius: 3px;
-
+  border-radius: 0;
   box-shadow: 0 4px 12px var(--shadow);
-
   padding: 20px;
 }
 
@@ -54,35 +46,26 @@
 
 .topline {
   display: flex;
-
   align-items: center;
   justify-content: space-between;
-
   gap: 8px;
-
   padding-bottom: 12px;
-
   border-bottom: 1px solid var(--border);
 }
 
 #floor {
-  font-family: "Noto Serif KR", "Batang", serif;
-
+  font-family: var(--font-display);
   font-size: 26px;
   font-weight: bold;
-
   color: var(--gold);
 }
 
 #status {
+  font-family: var(--font-display);
   padding: 4px 12px;
-
-  background-color: #242424;
-
+  background-color: var(--input);
   border: 1px solid var(--border);
-
   color: var(--muted);
-
   font-size: 12px;
 }
 
@@ -91,44 +74,33 @@
 
 .fighters {
   display: grid;
-
-  grid-template-columns:
-    minmax(0, 1fr) auto minmax(0, 1fr);
-
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-
   gap: 20px;
-
   padding: 24px 0;
 }
 
 .fighter {
   min-width: 0;
-
   text-align: center;
 }
 
 .fighter h2 {
   font-size: 20px;
-
   margin: 12px 0;
 }
 
 .avatar {
   display: flex;
-
   align-items: center;
   justify-content: center;
 
   width: 110px;
   height: 110px;
-
   margin: 0 auto;
 
-  background-color: #242424;
-
+  background-color: var(--input);
   border: 3px double var(--gold-dark);
-
   box-shadow: inset 0 0 16px var(--shadow);
 
   font-size: 56px;
@@ -136,9 +108,7 @@
 
 .versus {
   color: var(--gold-dark);
-
-  font-family: Georgia, serif;
-
+  font-family: var(--font-display);
   font-size: 26px;
   font-weight: bold;
 }
@@ -148,25 +118,19 @@
 
 .game-container .battle-stage {
   position: relative;
-
   display: grid;
 
-  grid-template-columns:
-    minmax(0, 1fr) 40px minmax(0, 1fr);
-
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
   grid-template-rows: auto;
 
   align-items: stretch;
 
   width: 100%;
-
   height: auto;
   min-height: 400px;
 
   gap: 20px;
-
   padding: 16px;
-
   overflow: hidden;
 
   background-size: cover;
@@ -187,15 +151,15 @@
     minmax(63px, auto);
 
   align-content: end;
-
   min-width: 0;
-
   text-align: center;
 }
 
 .battle-stage .fighter h2 {
-  min-height: 26px;
+  font-family: var(--font-display);
+  text-shadow: 0 2px 4px #000;
 
+  min-height: 26px;
   margin: 8px 0;
 
   font-size: 20px;
@@ -220,7 +184,6 @@
   grid-row: 1;
 
   align-self: center;
-
   text-align: center;
 }
 
@@ -244,11 +207,9 @@
 
   width: 100%;
   height: 200px;
-
   margin: 0 auto;
 
   background: transparent;
-
   border: none;
   box-shadow: none;
 
@@ -263,7 +224,6 @@
 
   width: 100%;
   height: 100%;
-
   max-width: 100%;
 
   object-fit: contain;
@@ -272,7 +232,6 @@
   image-rendering: pixelated;
 
   flex-shrink: 0;
-
   pointer-events: none;
   user-select: none;
 
@@ -303,6 +262,28 @@
 }
 
 
+/* ==================== 대기 상태 인장 ==================== */
+
+.battle-stage #playerAvatar img[src$="/challenger.png"],
+.battle-stage #enemyAvatar img[src$="/adversary.png"] {
+  width: 76%;
+  height: 76%;
+
+  object-fit: contain;
+  object-position: center;
+
+  align-self: center;
+
+  image-rendering: pixelated;
+
+  transform: none;
+
+  filter: drop-shadow(
+    0 4px 5px rgba(0, 0, 0, 0.55)
+  );
+}
+
+
 /* ==================== 체력 바 ==================== */
 
 .hp {
@@ -311,9 +292,8 @@
 
   overflow: hidden;
 
-  background-color: #171717;
-
-  border: 1px solid #666666;
+  background-color: var(--iron-black);
+  border: 1px solid var(--gold-dark);
 
   box-shadow: inset 0 2px 4px var(--shadow);
 }
@@ -332,8 +312,13 @@
 
 #playerHp,
 #enemyHp {
-  min-height: 20px;
+  font-family: var(--font-game);
 
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px #000;
+
+  min-height: 20px;
   margin: 6px 0;
 
   font-size: 14px;
@@ -342,7 +327,6 @@
   line-height: 20px;
 
   font-variant-numeric: tabular-nums;
-
   overflow-wrap: anywhere;
 }
 
@@ -351,9 +335,14 @@
 
 #playerStats,
 #enemyStats {
+  font-family: var(--font-game);
+
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px #000;
+
   min-width: 0;
   min-height: 63px;
-
   margin: 0;
 
   color: var(--muted);
@@ -362,7 +351,6 @@
   line-height: 21px;
 
   text-align: center;
-
   font-variant-numeric: tabular-nums;
 
   overflow-wrap: anywhere;
@@ -373,8 +361,9 @@
 /* ==================== 골드 표시 ==================== */
 
 #money {
-  padding-top: 14px;
+  font-family: var(--font-display);
 
+  padding-top: 14px;
   margin: 0;
 
   border-top: 1px solid var(--border);
@@ -395,17 +384,18 @@
 .log {
   display: flex;
   flex-direction: column;
-
   min-height: 0;
 }
 
 .log h2 {
   margin-bottom: 12px;
-
   font-size: 18px;
 }
 
 #logs {
+  font-family: var(--font-game);
+  line-height: 1.65;
+
   flex: none;
 
   height: 400px;
@@ -417,8 +407,7 @@
   overflow-y: auto;
   overflow-x: hidden;
 
-  background-color: #242424;
-
+  background-color: var(--input);
   border: 1px solid var(--border);
 
   font-size: 13px;
@@ -428,7 +417,7 @@
   margin: 0;
   padding: 6px 4px;
 
-  border-bottom: 1px solid #383838;
+  border-bottom: 1px solid var(--iron-light);
 
   overflow-wrap: anywhere;
 }
@@ -447,7 +436,6 @@
 
 .log-critical {
   color: var(--gold-light);
-
   font-weight: bold;
 }
 
@@ -457,7 +445,6 @@
 
 .log-danger {
   color: var(--red);
-
   font-weight: bold;
 }
 
@@ -468,20 +455,17 @@
 #classList {
   display: grid;
 
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 
   width: 100%;
 
   gap: 16px;
-
   margin-top: 20px;
 }
 
 .classes button,
 #classList button {
   display: flex;
-
   flex-direction: column;
 
   align-items: center;
@@ -491,40 +475,32 @@
   min-height: 110px;
 
   padding: 20px;
-
   overflow: hidden;
 
-  background-color: #282828;
-
+  background-color: var(--iron);
   border: 3px double var(--border);
 
-  font-family: "Noto Serif KR", "Batang", serif;
-
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: bold;
 }
 
-.classes button:hover:not(:disabled) {
-  background-color: #38352e;
-
+.classes button:hover:not(:disabled),
+#classList button:hover:not(:disabled) {
+  background-color: #38332a;
   border-color: var(--gold);
 }
 
-.classes small {
+.classes small,
+#classList small {
   display: block;
-
   margin-top: 10px;
 
-  font-family:
-    "Noto Sans KR",
-    "Malgun Gothic",
-    sans-serif;
-
+  font-family: var(--font-game);
   font-size: 12px;
   font-weight: normal;
 
   color: var(--muted);
-
   line-height: 1.6;
 }
 
@@ -536,10 +512,10 @@
 
   width: 150px;
   height: 150px;
-
   max-width: 100%;
 
   object-fit: contain;
+  image-rendering: pixelated;
 
   pointer-events: none;
 }
@@ -548,6 +524,8 @@
 /* ==================== 초기 스탯 선택 ==================== */
 
 #statClassName {
+  font-family: var(--font-display);
+
   color: var(--gold-light);
 
   font-size: 20px;
@@ -576,8 +554,7 @@
 }
 
 .stat-table th {
-  background-color: #383838;
-
+  background-color: var(--iron-light);
   color: var(--gold);
 
   font-weight: normal;
@@ -589,24 +566,21 @@
 }
 
 .stat-table tbody tr:hover {
-  background-color: #303030;
+  background-color: var(--iron-dark);
 }
 
 .stat-bonus {
   color: var(--green);
-
   font-weight: bold;
 }
 
 .stat-total {
   color: var(--gold-light);
-
   font-weight: bold;
 }
 
 #statRerollStatus {
   margin-top: 16px;
-
   color: var(--muted);
 }
 
@@ -620,17 +594,14 @@
 .reward-grid {
   display: grid;
 
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 
   gap: 12px;
-
   margin-top: 16px;
 }
 
 .choice-card {
   display: flex;
-
   flex-direction: column;
 
   justify-content: center;
@@ -643,14 +614,16 @@
 
   padding: 18px 12px;
 
-  background-color: #282828;
-
+  background-color: var(--iron);
   border: 3px double var(--border);
 
   text-align: center;
 }
 
 .choice-card strong {
+  font-family: var(--font-display);
+  font-weight: normal;
+
   color: var(--gold-light);
 
   font-size: 16px;
@@ -659,27 +632,29 @@
 }
 
 .choice-card small {
+  font-family: var(--font-game);
+
   color: var(--muted);
 
   font-size: 12px;
   font-weight: normal;
+  line-height: 1.6;
 
   overflow-wrap: anywhere;
 }
 
 .choice-card:hover:not(:disabled) {
-  background-color: #38352e;
-
+  background-color: #38332a;
   border-color: var(--gold);
 }
 
 .item-price {
-  margin-top: 4px;
+  font-family: var(--font-display);
 
+  margin-top: 4px;
   padding: 4px 12px;
 
-  background-color: #202020;
-
+  background-color: var(--iron-dark);
   border: 1px solid var(--gold-dark);
 
   color: var(--gold);
@@ -693,7 +668,6 @@
 
 #rerollRewards {
   color: var(--gold);
-
   border-color: var(--gold-dark);
 }
 
@@ -701,13 +675,11 @@
 /* ==================== 일반 상점 ==================== */
 
 #shopItems {
-  grid-template-columns:
-    repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 #progressPanel h3 {
   margin-top: 24px;
-
   padding-bottom: 8px;
 
   border-bottom: 1px solid var(--border);
@@ -719,8 +691,7 @@
 #passives {
   display: grid;
 
-  grid-template-columns:
-    repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 
   gap: 12px;
 }
@@ -729,6 +700,8 @@
 /* ==================== 패시브 포인트 표시 ==================== */
 
 .passive-point-info {
+  font-family: var(--font-display);
+
   grid-column: 1 / -1;
 
   margin: 0;
@@ -750,9 +723,7 @@
 
 #passives .choice-card {
   min-height: 160px;
-
   justify-content: space-between;
-
   padding: 16px 12px;
 }
 
@@ -769,7 +740,6 @@
 
 #passives .choice-card.passive-learned:not(.owned) {
   background-color: #302d25;
-
   border-color: var(--gold-dark);
 }
 
@@ -779,15 +749,12 @@
 .choice-card.owned,
 #passives .choice-card.owned {
   background-color: #29332b;
-
   border-color: #60856b;
-
   opacity: 1;
 }
 
 .choice-card.owned .item-price {
   color: var(--green);
-
   border-color: #60856b;
 }
 
@@ -800,7 +767,6 @@
 
 #passives .choice-card:disabled:not(.owned) {
   opacity: 0.6;
-
   cursor: not-allowed;
 }
 
@@ -808,10 +774,11 @@
 /* ==================== 현재 빌드 ==================== */
 
 #build {
+  font-family: var(--font-game);
+
   display: grid;
 
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 
   gap: 10px;
 }
@@ -823,7 +790,6 @@
   padding: 12px;
 
   background-color: var(--input);
-
   border-left: 2px solid var(--gold-dark);
 
   font-size: 13px;
@@ -839,14 +805,12 @@
 
   display: grid;
 
-  grid-template-columns:
-    repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 
   gap: 10px;
-
   padding: 16px;
 
-  background-color: #222222;
+  background-color: var(--iron-dark);
 
   border: 1px solid var(--border);
   border-top: 2px solid var(--gold-dark);
@@ -856,15 +820,13 @@
   grid-column: 1 / -1;
 
   margin: 0 0 8px;
-
   padding-bottom: 10px;
 
   color: var(--gold-light);
 
   border-bottom: 1px solid var(--border);
 
-  font-family: "Noto Serif KR", "Batang", serif;
-
+  font-family: var(--font-display);
   font-size: 18px;
 }
 
@@ -872,7 +834,6 @@
   padding: 12px 8px;
 
   text-align: center;
-
   line-height: 1.6;
 }
 
@@ -884,8 +845,7 @@
 
   display: grid;
 
-  grid-template-columns:
-    repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 
   gap: 10px;
 }
@@ -897,7 +857,6 @@
 .conditional-active,
 #build .conditional-active {
   color: #81c784;
-
   border-left-color: #81c784;
 
   font-weight: bold;
@@ -906,7 +865,6 @@
 .conditional-inactive,
 #build .conditional-inactive {
   color: #888888;
-
   border-left-color: #555555;
 }
 
@@ -915,7 +873,6 @@
 
 #gameOver {
   text-align: center;
-
   padding: 36px 24px;
 
   border: 3px double var(--gold-dark);
@@ -935,7 +892,6 @@
 
 #restart {
   min-width: 160px;
-
   margin-top: 16px;
 }
 
@@ -944,16 +900,13 @@
 
 .abandon-button {
   margin-left: auto;
-
   padding: 5px 12px;
 
   background-color: #382323;
 
   color: #df9898;
-
   border: 1px solid #754444;
-
-  border-radius: 4px;
+  border-radius: 0;
 
   font-size: 12px;
   font-weight: bold;
@@ -967,15 +920,12 @@
 
 .abandon-button:hover {
   background-color: #653030;
-
   border-color: #bd6666;
-
   color: #ffffff;
 }
 
 .abandon-button:disabled {
   opacity: 0.5;
-
   cursor: not-allowed;
 }
 
@@ -996,7 +946,6 @@
   height: 100%;
 
   pointer-events: none;
-
   overflow: hidden;
 }
 
@@ -1012,13 +961,11 @@
 
   color: #ffffff;
 
-  font-family: Georgia, serif;
-
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 900;
 
   line-height: 1;
-
   white-space: nowrap;
 
   text-shadow:
@@ -1041,7 +988,6 @@
 
 .damage-popup.critical {
   color: #ffcf54;
-
   font-size: 32px;
 
   text-shadow:
@@ -1059,13 +1005,11 @@
 
   0% {
     opacity: 1;
-
     transform: translate(-50%, 0) scale(0.8);
   }
 
   20% {
     opacity: 1;
-
     transform: translate(-50%, -8px) scale(1.15);
   }
 
@@ -1075,7 +1019,6 @@
 
   100% {
     opacity: 0;
-
     transform: translate(-50%, -65px) scale(1);
   }
 
@@ -1102,7 +1045,6 @@
 
 .choice-card.special-reward strong {
   color: #ecd08c;
-
   font-size: 16px;
 }
 
@@ -1128,14 +1070,14 @@
 /* ==================== 특수 아이템 보상 표시 ==================== */
 
 .special-reward-label {
+  font-family: var(--font-display);
+
   display: inline-block;
 
   padding: 3px 10px;
-
   margin-bottom: 4px;
 
   background-color: #393023;
-
   border: 1px solid #8c7448;
 
   color: #dfbd78;
@@ -1155,10 +1097,9 @@
   min-width: 0;
 
   margin-top: 14px;
-
   padding: 16px;
 
-  background-color: #222222;
+  background-color: var(--iron-dark);
 
   border: 1px solid var(--border);
   border-top: 2px solid var(--gold-dark);
@@ -1169,13 +1110,11 @@
 
 .special-item-heading {
   margin: 0 0 16px;
-
   padding-bottom: 10px;
 
   border-bottom: 1px solid var(--border);
 
-  font-family: "Noto Serif KR", "Batang", serif;
-
+  font-family: var(--font-display);
   font-size: 18px;
   font-weight: bold;
 
@@ -1190,13 +1129,11 @@
   padding: 16px;
 
   background-color: transparent;
-
   border: none;
 
   color: var(--muted);
 
   text-align: center;
-
   font-size: 13px;
 }
 
@@ -1206,8 +1143,7 @@
 .special-item-list {
   display: grid;
 
-  grid-template-columns:
-    repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 
   gap: 10px;
 }
@@ -1227,9 +1163,9 @@
 
   padding: 12px;
 
-  background-color: #292929;
+  background-color: var(--iron);
 
-  border: 1px solid #484848;
+  border: 1px solid var(--border);
   border-left: 2px solid var(--gold-dark);
 
   transition:
@@ -1238,8 +1174,7 @@
 }
 
 .special-item-card:hover {
-  background-color: #333333;
-
+  background-color: var(--hover);
   border-color: #786744;
 }
 
@@ -1250,7 +1185,7 @@
   background: linear-gradient(
     135deg,
     #383125,
-    #292929
+    var(--iron)
   );
 
   border-color: #b69a5d;
@@ -1281,8 +1216,7 @@
   width: 48px;
   height: 48px;
 
-  background-color: #1e1e1e;
-
+  background-color: var(--input);
   border: 1px solid #555555;
 
   box-shadow:
@@ -1300,7 +1234,6 @@
 
 .special-item-info {
   display: flex;
-
   flex-direction: column;
 
   justify-content: center;
@@ -1308,11 +1241,12 @@
   flex: 1;
 
   min-width: 0;
-
   gap: 6px;
 }
 
 .special-item-name {
+  font-family: var(--font-display);
+
   color: var(--gold-light);
 
   font-size: 14px;
@@ -1322,10 +1256,11 @@
 }
 
 .special-item-effect {
+  font-family: var(--font-game);
+
   color: var(--muted);
 
   font-size: 12px;
-
   line-height: 1.5;
 
   overflow-wrap: anywhere;
@@ -1336,7 +1271,6 @@
 
 .special-item-stack {
   display: flex;
-
   flex-direction: column;
 
   align-items: center;
@@ -1345,11 +1279,12 @@
   flex-shrink: 0;
 
   gap: 8px;
-
   min-width: 44px;
 }
 
 .special-item-count {
+  font-family: var(--font-display);
+
   color: var(--muted);
 
   font-size: 13px;
@@ -1376,20 +1311,18 @@
   width: 9px;
   height: 9px;
 
-  background-color: #181818;
+  background-color: var(--iron-black);
 
   border: 1px solid #555555;
 }
 
 .special-item-dot.filled {
   background-color: #b69a5d;
-
   border-color: #d5b876;
 }
 
 .max-stack .special-item-dot.filled {
   background-color: #e6c477;
-
   border-color: #f1d89b;
 
   box-shadow:
@@ -1421,11 +1354,7 @@
 .damage-popup.reflection {
   color: #e3b875;
 
-  font-family:
-    "Noto Sans KR",
-    "Malgun Gothic",
-    sans-serif;
-
+  font-family: var(--font-game);
   font-size: 18px;
 
   text-shadow:
@@ -1445,11 +1374,7 @@
 .damage-popup.revive {
   color: #ffe49a;
 
-  font-family:
-    "Noto Serif KR",
-    "Batang",
-    serif;
-
+  font-family: var(--font-display);
   font-size: 24px;
 
   text-shadow:
@@ -1601,11 +1526,7 @@
 .damage-popup.reduction {
   color: #8fc7ff;
 
-  font-family:
-    "Noto Sans KR",
-    "Malgun Gothic",
-    sans-serif;
-
+  font-family: var(--font-game);
   font-size: 18px;
 
   text-shadow:
@@ -1626,10 +1547,7 @@
 .damage-popup.counter-attack {
   color: #ffad66;
 
-  font-family:
-    "Noto Sans KR",
-    "Malgun Gothic",
-    sans-serif;
+  font-family: var(--font-game);
 
   font-size: 20px;
   font-weight: bold;
@@ -1644,7 +1562,6 @@
 
 .log-counter-attack {
   color: #ffad66;
-
   font-weight: bold;
 }
 
@@ -1654,11 +1571,7 @@
 .damage-popup.extra-attack {
   color: #8ce0cc;
 
-  font-family:
-    "Noto Serif KR",
-    "Batang",
-    serif;
-
+  font-family: var(--font-display);
   font-size: 24px;
 
   text-shadow:
@@ -1671,7 +1584,6 @@
 
 .log-extra-attack {
   color: #8ce0cc;
-
   font-weight: bold;
 
   background-color:
@@ -1686,11 +1598,7 @@
 .damage-popup.magic-burst {
   color: #c994ff;
 
-  font-family:
-    "Noto Serif KR",
-    "Batang",
-    serif;
-
+  font-family: var(--font-display);
   font-size: 20px;
 
   text-shadow:
@@ -1703,7 +1611,6 @@
 
 .log-magic-burst {
   color: #c994ff;
-
   font-weight: bold;
 }
 
@@ -1712,7 +1619,6 @@
 
 .log-damage-bonus {
   color: #e7a75b;
-
   font-weight: bold;
 }
 
@@ -1736,7 +1642,6 @@
 
   .arena {
     grid-template-columns: 1fr;
-
     position: static;
   }
 
@@ -1752,12 +1657,12 @@
     overflow-y: auto;
     overflow-x: hidden;
 
-    background-color: #242424;
-
+    background-color: var(--input);
     border: 1px solid var(--border);
 
     font-size: 13px;
   }
+
   #shopItems {
     grid-template-columns:
       repeat(2, minmax(0, 1fr));
@@ -1777,7 +1682,6 @@
 
   .special-item-card {
     gap: 8px;
-
     padding: 10px;
   }
 
@@ -1804,7 +1708,6 @@
       minmax(0, 1fr) 24px minmax(0, 1fr);
 
     gap: 10px;
-
     padding: 8px;
   }
 
@@ -1820,7 +1723,6 @@
   .battle-stage .avatar {
     width: 100%;
     height: 130px;
-
     font-size: 38px;
   }
 
@@ -1840,7 +1742,6 @@
   #playerHp,
   #enemyHp {
     font-size: 12px;
-
     line-height: 18px;
 
     min-height: 18px;
@@ -1853,7 +1754,6 @@
     min-height: 72px;
 
     font-size: 10px;
-
     line-height: 18px;
   }
 
@@ -1884,7 +1784,6 @@
   .stat-table th,
   .stat-table td {
     padding: 10px 4px;
-
     font-size: 12px;
   }
 
@@ -2004,7 +1903,6 @@
 
   .damage-popup {
     animation: none !important;
-
     transform: translateX(-50%);
   }
 
