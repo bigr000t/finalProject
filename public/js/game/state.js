@@ -1,4 +1,3 @@
-
 "use strict";
 
 import {
@@ -463,7 +462,11 @@ export function getPlayerStats(
 
   const crownPrimary = items.crownPrimary;
 
+  // 공격 속도 전용 왕관 배율
   const crownSecondary = items.crownSecondary;
+
+  // 치명타 확률 및 피해량 전용 왕관 배율
+  const crownCritical = items.crownCritical;
 
 
   // ==================== 최대 생명력 ====================
@@ -819,7 +822,7 @@ export function getPlayerStats(
 
       ) *
 
-      crownSecondary
+      crownCritical
 
     )
 
@@ -862,11 +865,13 @@ export function getPlayerStats(
 
       lowHpCritDamageBonus -
 
-      passives.critDamagePenalty
+      passives.critDamagePenalty -
+
+      items.critDamagePenalty
 
     ) *
 
-    crownSecondary
+    crownCritical
 
   );
 
@@ -1289,6 +1294,8 @@ export function getPlayerStats(
     crownPrimary,
 
     crownSecondary,
+
+    crownCritical,
 
 
     // 조건부 효과 판정
