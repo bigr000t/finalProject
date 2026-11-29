@@ -14,6 +14,12 @@ const INITIAL_PASSIVE_POINTS = 1;
 const IRON_BODY_HP_PER_LEVEL = 0.04;
 const LEGACY_IRON_BODY_HP_PER_LEVEL = 0.03;
 
+// 오만의 왕관 개편 (item.js와 동일)
+const CROWN_HP_BASE_MULTIPLIER = 1.32;
+const CROWN_HP_COEFFICIENT = 0.016;
+const LEGACY_CROWN_HP_BASE_MULTIPLIER = 1.16;
+const LEGACY_CROWN_HP_COEFFICIENT = 0.04;
+
 // 개편된 클래스 기본 공속 (class.js와 동일)
 const CLASS_BASE_SPD = Object.freeze({
   warrior: 0.8,
@@ -230,7 +236,8 @@ function isValidItems(items) {
 
 // 클라이언트 state.js의 getMaxHp()와 동일한 공식
 
-function getMaxHp(data, legacy = false) {
+// 초기 패시브 개편 이전 규칙과 왕관 개편 이전 규칙은 별도 관리
+function getMaxHp(data, legacy = false, legacyCrown = legacy) {
   const items = data.items ?? {};
   const passives = data.passives ?? {};
 
@@ -268,8 +275,11 @@ function getMaxHp(data, legacy = false) {
       disabledItemCount += getItemCount(items, id);
     }
 
-    crownPrimary =
-      1.16 + disabledItemCount * 0.04;
+    crownPrimary = legacyCrown
+      ? LEGACY_CROWN_HP_BASE_MULTIPLIER +
+        disabledItemCount * LEGACY_CROWN_HP_COEFFICIENT
+      : CROWN_HP_BASE_MULTIPLIER +
+        disabledItemCount * CROWN_HP_COEFFICIENT;
 
   } else {
 
@@ -532,7 +542,7 @@ function isValidLeaderboardSnapshot(snapshot, data, legacy = false) {
 
 // ==================== 저장 데이터 유효성 검사 ====================
 
-function isValidSave(data, legacy = false) {
+function isValidSave(data, legacy = false, legacyCrown = legacy) {
   if (!isObject(data)) {
     return invalidSave("저장 데이터 없음");
   }
@@ -690,7 +700,7 @@ function isValidSave(data, legacy = false) {
 
   // ==================== 플레이어 최대 생명력 ====================
 
-  const maxHp = getMaxHp(data, legacy);
+  const maxHp = getMaxHp(data, legacy, legacyCrown);
 
   if (
     !Number.isFinite(maxHp) ||
@@ -855,6 +865,49 @@ function migrateLegacySave(data) {
 }
 
 
+// ==================== 왕관 개편 이전 저장 데이터 호환 ====================
+
+// DB에서 읽은 기존 저장 데이터에만 적용.
+// 이전 왕관 공식으로 유효했던 데이터의 현재 HP가 새 상한을
+// 초과할 때만 보정. HP가 증가하는 경우 기존 현재 HP 유지.
+// 다른 능력치, 아이템, 패시브 및 리더보드 스냅샷은 변경하지 않음.
+function migrateCrownHp(data) {
+  if (
+    !isObject(data) ||
+    !isObject(data.player) ||
+    !isObject(data.player.base) ||
+    !isObject(data.passives) ||
+    getItemCount(data.items, "arroganceCrown") === 0 ||
+    !Number.isFinite(data.player.hp)
+  ) {
+    return data;
+  }
+
+  const maxHp = getMaxHp(data);
+
+  if (
+    !Number.isFinite(maxHp) ||
+    maxHp <= 0 ||
+    data.player.hp <= maxHp
+  ) {
+    return data;
+  }
+
+  // 기존 왕관 공식에서도 잘못된 데이터는 보정하지 않음.
+  if (!isValidSave(data, false, true)) {
+    return data;
+  }
+
+  return {
+    ...data,
+    player: {
+      ...data.player,
+      hp: maxHp
+    }
+  };
+}
+
+
 // ==================== 게임 불러오기 ====================
 
 router.get(
@@ -905,7 +958,9 @@ router.get(
 
 
       // 초기 패시브 포인트 도입 이전 세이브 호환
-      const normalizedData = migrateLegacySave(saveData);
+      const normalizedData = migrateCrownHp(
+        migrateLegacySave(saveData)
+      );
 
       // 신규 규칙에 따른 저장 데이터 검증
       if (!isValidSave(normalizedData)) {
