@@ -6,6 +6,7 @@ import {
   startNewRun,
   rerollStats,
   confirmStats,
+  beginFirstCombat,
   advanceFloor,
   getMaxHp,
   getHighestFloor,
@@ -167,9 +168,13 @@ function handleStatConfirm() {
     "success"
   );
 
-  autoSave(true);
+  addLog(
+    "첫 전투 전에 초기 패시브를 선택해주세요. (패시브 포인트 1개)",
+    "success"
+  );
 
-  beginCombat();
+  // 초기 패시브 선택 단계는 저장하지 않음
+  renderAll();
 }
 
 
@@ -547,7 +552,10 @@ function handleItemPurchase(itemId) {
 
 function handlePassiveUpgrade(passiveId) {
   if (
-    state.phase !== "shop" ||
+    initializing ||
+    abandoning ||
+    finishing ||
+    !["shop", "passiveSetup"].includes(state.phase) ||
     !state.player ||
     !state.classKey
   ) {
@@ -643,19 +651,45 @@ function handlePassiveUpgrade(passiveId) {
 
   renderAll();
 
+  // 초기 패시브 선택 완료 후 첫 전투 시작 버튼 활성화
+  // 아직 몬스터가 없으므로 이 단계에서는 저장하지 않음
+  if (state.phase === "passiveSetup") {
+    return;
+  }
+
   autoSave(true);
 }
 
 
-// ==================== 다음 층 진입 ====================
+// ==================== 첫 전투 시작 및 다음 층 진입 ====================
 
 function handleNextFloor() {
   if (
     initializing ||
     abandoning ||
-    finishing ||
-    state.phase !== "shop"
+    finishing
   ) {
+    return;
+  }
+
+  // 초기 패시브 선택 화면의 첫 전투 시작 버튼
+  if (state.phase === "passiveSetup") {
+    if (state.passivePoints !== 0) {
+      addLog("초기 패시브를 먼저 선택해주세요.", "danger");
+      return;
+    }
+
+    if (!beginFirstCombat()) {
+      return;
+    }
+
+    autoSave(true);
+    beginCombat();
+    return;
+  }
+
+  // 기존 상점의 다음 층 진입 버튼
+  if (state.phase !== "shop") {
     return;
   }
 
@@ -813,6 +847,7 @@ async function abandonRun() {
 
   const allowedPhases = [
     "rolling",
+    "passiveSetup",
     "combat",
     "reward",
     "shop"
@@ -1070,7 +1105,7 @@ function bindEvents() {
     handleChoiceClick
   );
 
-  // 다음 층 진입
+  // 첫 전투 시작 및 다음 층 진입
   DOM.nextFloor.addEventListener(
     "click",
     handleNextFloor
