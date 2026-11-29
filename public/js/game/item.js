@@ -16,9 +16,9 @@ export const ITEM_CONFIG = {
   crownBaseMultiplier: 1.32,
   crownSpeedBaseMultiplier: 1.16,
   crownCriticalBaseMultiplier: 1.08,
-  crownPrimaryCoefficient: 0.016,
-  crownSecondaryCoefficient: 0.016,
-  crownCriticalCoefficient: 0.016
+  crownPrimaryCoefficient: 0.008,
+  crownSecondaryCoefficient: 0.008,
+  crownCriticalCoefficient: 0.008
 };
 
 
