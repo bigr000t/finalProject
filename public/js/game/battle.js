@@ -1,4 +1,3 @@
-
 "use strict";
 
 import {
@@ -19,6 +18,7 @@ import {
   ITEM_CONFIG,
   getItemEffects,
   getReflectionDamage,
+  getShiningBladeDamage,
   consumeItem
 } from "./item.js";
 
@@ -216,7 +216,8 @@ export function createAttackEffect(attacker, critical) {
 // ==================== 흡혈의 반지 ====================
 
 // 기본 공격의 실제 피해량에만 적용
-// 반격 및 패시브 추가 피해는 흡혈 제외
+// 반격, 반사, 패시브 및 아이템 추가 피해는 흡혈 제외
+// 실제 기본 공격 피해가 양수이면 최소 회복량 보장
 // 오만의 왕관 보유 시 효과 무효화
 
 export function applyLifesteal(damage) {
@@ -225,6 +226,7 @@ export function applyLifesteal(damage) {
 
   if (
     effects.lifesteal <= 0 ||
+    !Number.isFinite(damage) ||
     damage <= 0 ||
     !state.player ||
     state.player.hp <= 0
@@ -244,8 +246,9 @@ export function applyLifesteal(damage) {
 
   const beforeHp = state.player.hp;
 
-  const healAmount = Math.floor(
-    damage * effects.lifesteal + 1e-9
+  const healAmount = Math.max(
+    ITEM_CONFIG.minLifestealHeal,
+    Math.floor(damage * effects.lifesteal + 1e-9)
   );
 
   state.player.hp = Math.min(
@@ -258,9 +261,48 @@ export function applyLifesteal(damage) {
 }
 
 
+// ==================== 빛나는 칼날 ====================
+
+// 기본 공격 및 연격 직후 독립적으로 적용
+// 치명타, 흡혈, 피해량 난수 및 기본 공격 피해 증감 미적용
+// 몬스터가 이미 사망했거나 왕관으로 무효화되면 미발동
+
+export function applyShiningBlade() {
+
+  if (
+    state.phase !== "combat" ||
+    !state.player ||
+    state.player.hp <= 0 ||
+    !state.enemy ||
+    state.enemy.currentHp <= 0
+  ) {
+    return 0;
+  }
+
+  const damage = getShiningBladeDamage(
+    state.items,
+    state.floor
+  );
+
+  if (damage <= 0) {
+    return 0;
+  }
+
+  const beforeHp = state.enemy.currentHp;
+
+  state.enemy.currentHp = Math.max(
+    0,
+    beforeHp - damage
+  );
+
+  return beforeHp - state.enemy.currentHp;
+
+}
+
+
 // ==================== 가시 장갑 ====================
 
-// 기존 아이템 효과 유지
+// 변경된 반사 피해 공식은 item.js에서 계산
 // 치명타, 흡혈, 피해량 난수 미적용
 
 export function applyReflection() {
@@ -870,6 +912,11 @@ export function playerAttack(isExtraAttack = false) {
     beforeHp - state.enemy.currentHp;
 
 
+  // ==================== 빛나는 칼날 추가 피해 ====================
+
+  const shiningBladeDamage = applyShiningBlade();
+
+
   // ==================== 패시브 추가 피해 ====================
 
   let passiveExtraDamage = 0;
@@ -909,7 +956,7 @@ export function playerAttack(isExtraAttack = false) {
   // ==================== 흡혈 효과 ====================
 
   // 기본 공격으로 입힌 실제 피해만 적용
-  // 마력 폭발 피해는 제외
+  // 마력 폭발 및 빛나는 칼날 피해는 제외
 
   const healed = applyLifesteal(
     actualDamage
@@ -953,6 +1000,8 @@ export function playerAttack(isExtraAttack = false) {
 
     passiveExtraDamage,
 
+    shiningBladeDamage,
+
     magicBurstDamage,
 
     magicBurstHits,
@@ -960,7 +1009,7 @@ export function playerAttack(isExtraAttack = false) {
     lastStrikeDamage,
 
     totalDamage:
-      actualDamage + passiveExtraDamage,
+      actualDamage + shiningBladeDamage + passiveExtraDamage,
 
     isExtraAttack,
 
@@ -1498,6 +1547,20 @@ function appendPlayerAttackEvents(events, result) {
         `기본 공격 피해 감소: ` +
         `${amount} 피해 감소`
 
+    });
+
+  }
+
+
+  // ==================== 빛나는 칼날 ====================
+
+  if (result.shiningBladeDamage > 0) {
+
+    events.push({
+      type: "shiningBlade",
+      target: "enemy",
+      damage: result.shiningBladeDamage,
+      message: `빛나는 칼날: ${result.shiningBladeDamage} 추가 피해`
     });
 
   }
