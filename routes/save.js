@@ -733,7 +733,7 @@ function isValidSave(data, legacy = false) {
   if (
     !Number.isFinite(data.enemy.spd) ||
     data.enemy.spd <= 0 ||
-    data.enemy.spd > 3
+    data.enemy.spd > 5
   ) {
     return invalidSave("잘못된 몬스터 공격 속도");
   }
@@ -741,7 +741,7 @@ function isValidSave(data, legacy = false) {
   if (
     !Number.isFinite(data.enemy.crit) ||
     data.enemy.crit < 0 ||
-    data.enemy.crit > 0.5
+    data.enemy.crit > 0.8
   ) {
     return invalidSave("잘못된 몬스터 치명타 확률");
   }
