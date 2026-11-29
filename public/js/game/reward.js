@@ -15,6 +15,7 @@ import {
   getItemEffectText,
   getFloorItemBonuses,
   getReflectionDamage,
+  getShiningBladeDamage,
   getCrownMultipliers,
   hasArroganceCrown,
   isItemDisabled,
@@ -459,7 +460,9 @@ function getCrownRewardText(
 
       ` / HP·ATK·AP ×${formatRewardNumber(after.primary)}` +
 
-      ` / SPD·치확·치피 ×${formatRewardNumber(after.secondary)}`
+      ` / SPD ×${formatRewardNumber(after.secondary)}` +
+
+      ` / 치확·치피 ×${formatRewardNumber(after.critical)}`
 
     );
 
@@ -478,9 +481,13 @@ function getCrownRewardText(
 
     ` → ${formatRewardNumber(after.primary)}` +
 
-    ` / SPD·치확·치피 배율 ${formatRewardNumber(before.secondary)}` +
+    ` / SPD 배율 ${formatRewardNumber(before.secondary)}` +
 
-    ` → ${formatRewardNumber(after.secondary)}`
+    ` → ${formatRewardNumber(after.secondary)}` +
+
+    ` / 치확·치피 배율 ${formatRewardNumber(before.critical)}` +
+
+    ` → ${formatRewardNumber(after.critical)}`
 
   );
 
@@ -601,6 +608,21 @@ function createSpecialReward(item, items, floor) {
         break;
 
 
+      // ==================== 빛나는 칼날 추가 피해 ====================
+
+      case "shiningBlade": {
+
+        const beforeDamage = getShiningBladeDamage(items, floor);
+        const afterDamage = getShiningBladeDamage(afterItems, floor);
+
+        effectText +=
+          ` / 현재 층 추가 피해 ${beforeDamage} → ${afterDamage}`;
+
+        break;
+
+      }
+
+
       // ==================== 가시 장갑 반사 피해 ====================
 
       case "thornGloves": {
@@ -682,6 +704,31 @@ function createSpecialReward(item, items, floor) {
       item.id
     )
 
+  };
+
+}
+
+
+// ==================== 저장된 특수 아이템 보상 설명 갱신 ====================
+
+// 저장된 보상 종류 및 선택지는 그대로 유지하고 표시용 수치만 재계산.
+// 실제 아이템 보유 상태 및 보상 배열은 변경하지 않음.
+export function refreshSpecialReward(reward, items, floor) {
+
+  if (reward?.type !== "special") {
+    return reward;
+  }
+
+  const item = getItem(reward.itemId);
+
+  if (!item || !canAcquireItem(items, item.id)) {
+    return reward;
+  }
+
+  return {
+    ...reward,
+    ...createSpecialReward(item, items, floor),
+    id: reward.id
   };
 
 }
