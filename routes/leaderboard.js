@@ -2,7 +2,6 @@
 
 const express = require("express");
 const db = require("../db");
-
 const { requireLogin } = require("../middleware/auth");
 
 const router = express.Router();
@@ -10,11 +9,7 @@ const router = express.Router();
 
 // ==================== 기록 검증 설정 ====================
 
-const ALLOWED_CLASSES = [
-  "warrior",
-  "rogue",
-  "mage"
-];
+const ALLOWED_CLASSES = ["warrior", "rogue", "mage"];
 
 const LEADERBOARD_LIMIT = 10;
 const MAX_INT = 2147483647;
@@ -57,28 +52,22 @@ function encodeJSON(value) {
 }
 
 function decodeJSON(value) {
-  if (typeof value === "string") {
-    return JSON.parse(value);
-  }
-
-  return value;
+  return typeof value === "string"
+    ? JSON.parse(value)
+    : value;
 }
 
 
-// ==================== 최고 기록 갱신 ====================
+// ==================== 클래스별 최고 기록 갱신 ====================
 
 router.post("/api/runs", requireLogin, async (req, res) => {
-
   let connection;
 
   try {
-
     const userId = req.authUser.id;
     const body = req.body || {};
 
-
-    // ==================== 관리자 기록 등록 차단 ====================
-
+    // 관리자 기록 등록 차단
     if (req.authUser.role === "admin") {
       return res.status(403).json({
         success: false,
@@ -86,9 +75,7 @@ router.post("/api/runs", requireLogin, async (req, res) => {
       });
     }
 
-
-    // ==================== 기록 데이터 ====================
-
+    // 기록 데이터
     const highestFloor = Number(body.highest_floor);
     const className = String(body.class_name || "");
 
@@ -96,9 +83,7 @@ router.post("/api/runs", requireLogin, async (req, res) => {
     const specialItems = body.special_items;
     const passives = body.passives;
 
-
-    // ==================== 데이터 검증 ====================
-
+    // 데이터 검증
     if (
       !isPositiveInteger(highestFloor) ||
       !ALLOWED_CLASSES.includes(className) ||
@@ -112,38 +97,29 @@ router.post("/api/runs", requireLogin, async (req, res) => {
       });
     }
 
-
-    // ==================== JSON 변환 ====================
-
+    // JSON 변환
     let statsJSON;
     let itemsJSON;
     let passivesJSON;
 
     try {
-
       statsJSON = encodeJSON(finalStats);
       itemsJSON = encodeJSON(specialItems);
       passivesJSON = encodeJSON(passives);
 
     } catch {
-
       return res.status(400).json({
         success: false,
         message: "잘못된 빌드 정보입니다."
       });
-
     }
 
-
-    // ==================== 트랜잭션 시작 ====================
-
+    // 트랜잭션 시작
     connection = await db.getConnection();
 
     await connection.beginTransaction();
 
-
-    // ==================== 계정 잠금 및 권한 재확인 ====================
-
+    // 계정 잠금 및 권한 재확인
     const [users] = await connection.execute(
       `
       SELECT id, role
@@ -155,49 +131,45 @@ router.post("/api/runs", requireLogin, async (req, res) => {
     );
 
     if (users.length === 0) {
-
       await connection.rollback();
 
       return res.status(401).json({
         success: false,
         message: "유효하지 않은 계정입니다."
       });
-
     }
 
     if (users[0].role === "admin") {
-
       await connection.rollback();
 
       return res.status(403).json({
         success: false,
         message: "관리자 계정은 기록을 등록할 수 없습니다."
       });
-
     }
 
 
-    // ==================== 기존 최고 기록 조회 ====================
+    // ==================== 해당 클래스 최고 기록 조회 ====================
 
     const [rows] = await connection.execute(
       `
       SELECT id, highest_floor
       FROM runs
       WHERE user_id = ?
+        AND class_name = ?
       LIMIT 1
       FOR UPDATE
       `,
-      [userId]
+      [userId, className]
     );
 
     let updated = false;
     let bestFloor = highestFloor;
 
 
-    // ==================== 최초 기록 등록 ====================
+    // ==================== 클래스 최초 기록 등록 ====================
 
     if (rows.length === 0) {
-
       await connection.execute(
         `
         INSERT INTO runs (
@@ -221,51 +193,44 @@ router.post("/api/runs", requireLogin, async (req, res) => {
       );
 
       updated = true;
-
     }
 
 
-    // ==================== 최고 기록 경신 ====================
+    // ==================== 해당 클래스 최고 기록 경신 ====================
 
-    else if (
-      highestFloor > Number(rows[0].highest_floor)
-    ) {
-
+    else if (highestFloor > Number(rows[0].highest_floor)) {
       await connection.execute(
         `
         UPDATE runs
         SET
           highest_floor = ?,
-          class_name = ?,
           final_stats = ?,
           special_items = ?,
           passives = ?,
           created_at = CURRENT_TIMESTAMP
         WHERE id = ?
           AND user_id = ?
+          AND class_name = ?
         `,
         [
           highestFloor,
-          className,
           statsJSON,
           itemsJSON,
           passivesJSON,
           rows[0].id,
-          userId
+          userId,
+          className
         ]
       );
 
       updated = true;
-
     }
 
 
     // ==================== 기존 최고 기록 유지 ====================
 
     else {
-
       bestFloor = Number(rows[0].highest_floor);
-
     }
 
 
@@ -274,14 +239,12 @@ router.post("/api/runs", requireLogin, async (req, res) => {
     await connection.commit();
 
     if (updated) {
-
       console.log(
         `[최고 기록 갱신] ` +
         `사용자: ${userId}, ` +
         `층수: ${highestFloor}, ` +
         `클래스: ${className}`
       );
-
     }
 
     return res.json({
@@ -289,13 +252,11 @@ router.post("/api/runs", requireLogin, async (req, res) => {
       updated,
       highest_floor: bestFloor,
       message: updated
-        ? `최고 기록 갱신! ${bestFloor}층`
-        : `기존 최고 기록 유지: ${bestFloor}층`
+        ? `클래스 최고 기록 갱신! ${bestFloor}층`
+        : `기존 클래스 최고 기록 유지: ${bestFloor}층`
     });
 
-
   } catch (error) {
-
     if (connection) {
       await connection.rollback().catch(() => {});
     }
@@ -307,67 +268,44 @@ router.post("/api/runs", requireLogin, async (req, res) => {
       message: "기록 저장에 실패했습니다."
     });
 
-
   } finally {
-
     if (connection) {
       connection.release();
     }
-
   }
-
 });
 
 
 // ==================== 리더보드 조회 ====================
 
 router.get("/api/leaderboard", async (req, res) => {
-
   try {
-
     res.set("Cache-Control", "no-store");
 
-    const className = String(
-      req.query.class || "warrior"
-    );
+    const className = String(req.query.class || "warrior");
 
-
-    // ==================== 명예의 전당 조회 ====================
-
+    // 명예의 전당 조회
     if (className === "archive") {
-
       const [rows] = await db.execute(
         `
-        SELECT
-          username,
-          highest_floor,
-          class_name
+        SELECT username, highest_floor, class_name
         FROM runs_archive
-        ORDER BY
-          highest_floor DESC,
-          username ASC
+        ORDER BY highest_floor DESC, username ASC
         `
       );
 
       return res.json(rows);
-
     }
 
-
-    // ==================== 클래스 검증 ====================
-
+    // 클래스 검증
     if (!ALLOWED_CLASSES.includes(className)) {
-
       return res.status(400).json({
         success: false,
         message: "잘못된 클래스입니다."
       });
-
     }
 
-
-    // ==================== 클래스별 리더보드 조회 ====================
-
+    // 클래스별 리더보드 조회
     const [rows] = await db.execute(
       `
       SELECT
@@ -375,19 +313,14 @@ router.get("/api/leaderboard", async (req, res) => {
         u.username,
         r.highest_floor,
         r.class_name
-
       FROM runs AS r
-
       INNER JOIN users AS u
         ON r.user_id = u.id
-
       WHERE r.class_name = ?
         AND u.role = 'user'
-
       ORDER BY
         r.highest_floor DESC,
         u.username ASC
-
       LIMIT ${LEADERBOARD_LIMIT}
       `,
       [className]
@@ -395,46 +328,32 @@ router.get("/api/leaderboard", async (req, res) => {
 
     return res.json(rows);
 
-
   } catch (error) {
-
     console.error("리더보드 조회 오류:", error);
 
     return res.status(500).json({
       success: false,
       message: "리더보드를 불러오지 못했습니다."
     });
-
   }
-
 });
 
 
 // ==================== 기록 상세 보기 ====================
 
 router.get("/api/runs/:id", async (req, res) => {
-
   try {
-
     res.set("Cache-Control", "no-store");
 
     const runId = Number(req.params.id);
     const viewerId = req.authUser?.id ?? null;
 
-
-    // ==================== 기록 번호 검증 ====================
-
     if (!isPositiveInteger(runId)) {
-
       return res.status(400).json({
         success: false,
         message: "잘못된 기록 번호입니다."
       });
-
     }
-
-
-    // ==================== 상세 기록 조회 ====================
 
     const [rows] = await db.execute(
       `
@@ -469,22 +388,14 @@ router.get("/api/runs/:id", async (req, res) => {
       [viewerId, runId]
     );
 
-
-    // ==================== 기록 존재 여부 확인 ====================
-
     if (rows.length === 0) {
-
       return res.status(404).json({
         success: false,
         message: "존재하지 않는 기록입니다."
       });
-
     }
 
     const record = rows[0];
-
-
-    // ==================== 상세 정보 반환 ====================
 
     return res.json({
       success: true,
@@ -494,69 +405,42 @@ router.get("/api/runs/:id", async (req, res) => {
         username: record.username,
         highest_floor: record.highest_floor,
         class_name: record.class_name,
-
-        final_stats: decodeJSON(
-          record.final_stats
-        ),
-
-        special_items: decodeJSON(
-          record.special_items
-        ),
-
-        passives: decodeJSON(
-          record.passives
-        ),
-
-        can_delete: Number(
-          record.can_delete
-        ) === 1
+        final_stats: decodeJSON(record.final_stats),
+        special_items: decodeJSON(record.special_items),
+        passives: decodeJSON(record.passives),
+        can_delete: Number(record.can_delete) === 1
       }
-
     });
 
-
   } catch (error) {
-
     console.error("기록 상세 조회 오류:", error);
 
     return res.status(500).json({
       success: false,
       message: "상세 정보를 불러오지 못했습니다."
     });
-
   }
-
 });
 
 
 // ==================== 기록 삭제 ====================
 
 router.delete("/api/runs/:id", requireLogin, async (req, res) => {
-
   try {
-
     const runId = Number(req.params.id);
     const userId = req.authUser.id;
 
-
-    // ==================== 기록 번호 검증 ====================
-
     if (!isPositiveInteger(runId)) {
-
       return res.status(400).json({
         success: false,
         message: "잘못된 기록 번호입니다."
       });
-
     }
 
-
-    // ==================== 본인 또는 관리자 기록 삭제 ====================
-
+    // 본인 또는 관리자만 해당 기록 삭제 가능
     const [result] = await db.execute(
       `
       DELETE r
-
       FROM runs AS r
 
       INNER JOIN users AS actor
@@ -572,16 +456,11 @@ router.delete("/api/runs/:id", requireLogin, async (req, res) => {
       [userId, runId]
     );
 
-
-    // ==================== 삭제 결과 확인 ====================
-
     if (result.affectedRows === 0) {
-
       return res.status(404).json({
         success: false,
         message: "기록이 없거나 삭제 권한이 없습니다."
       });
-
     }
 
     console.log(
@@ -595,18 +474,14 @@ router.delete("/api/runs/:id", requireLogin, async (req, res) => {
       message: "기록이 삭제되었습니다."
     });
 
-
   } catch (error) {
-
     console.error("기록 삭제 오류:", error);
 
     return res.status(500).json({
       success: false,
       message: "기록 삭제에 실패했습니다."
     });
-
   }
-
 });
 
 
