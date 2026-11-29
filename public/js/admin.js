@@ -17,7 +17,7 @@ import { DOM, renderAll, addLog } from "./game/render.js";
 // ==================== 관리자 설정 ====================
 
 const ACTIVE_PHASES = ["combat", "reward", "shop"];
-const STAT_PHASES = ["rolling", ...ACTIVE_PHASES];
+const STAT_PHASES = ["rolling", "passiveSetup", ...ACTIVE_PHASES];
 
 const STAT_FIELDS = {
   hp: "adminHp",
