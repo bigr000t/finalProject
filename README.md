@@ -1,154 +1,315 @@
-## 데이터베이스 설계
 
-### 1. 데이터베이스 개요
+# 데이터베이스 설계
 
-본 프로젝트는 MySQL을 사용하여 사용자 계정, 게임 도전 기록, 게임 저장 데이터 및 커뮤니티 게시글을 관리한다.
+## 1. 데이터베이스 개요
 
-모든 테이블은 InnoDB 스토리지 엔진과 utf8mb4 문자 인코딩을 사용하며, 사용자 고유 번호를 기준으로 각 테이블의 관계를 구성한다.
+본 프로젝트는 MariaDB를 사용하여 사용자 계정, 게임 도전 기록,
+게임 저장 데이터 및 커뮤니티 데이터를 관리한다.
 
-### 2. 테이블 구성
+모든 테이블은 InnoDB 스토리지 엔진과 utf8mb4 문자 인코딩을 사용하며,
+기본 키와 외래 키를 통해 데이터의 참조 무결성을 유지한다.
+
+| 항목 | 구성 |
+| --- | --- |
+| DBMS | MariaDB |
+| 데이터베이스명 | finalProject |
+| 스토리지 엔진 | InnoDB |
+| 문자 인코딩 | utf8mb4 |
+| 정렬 규칙 | utf8mb4_unicode_ci |
+| 테이블 수 | 9개 |
+| 외래 키 관계 | 10개 |
+
+---
+
+## 2. 테이블 구성
 
 | 테이블명 | 설명 |
-|---|---|
-| users | 사용자 계정 정보 관리 |
-| runs | 사용자의 게임 도전 기록 관리 |
+| --- | --- |
+| users | 사용자 계정 정보 및 권한 관리 |
+| runs | 사용자의 최고 게임 도전 기록 관리 |
+| runs_archive | 과거 게임 도전 기록 보관 |
 | game_saves | 사용자의 현재 게임 진행 상태 저장 |
+| boards | 커뮤니티 게시판 분류 및 권한 관리 |
 | posts | 커뮤니티 게시글 관리 |
+| comments | 게시글 댓글 관리 |
+| post_likes | 게시글 추천 관리 |
+| post_reports | 게시글 신고 및 처리 상태 관리 |
 
-### 3. 테이블별 컬럼 상세 설명
+---
 
-#### 3-1. users (사용자 계정)
+## 3. 테이블별 컬럼 상세 설명
+
+### 3-1. users (사용자 계정)
 
 회원가입, 로그인 및 사용자 인증에 필요한 계정 정보를 저장하는 테이블이다.
 
 | 컬럼명 | 자료형 | 제약 조건 | 설명 |
-|---|---|---|---|
-| id | INT | PK, NOT NULL, AUTO_INCREMENT | 사용자를 구분하기 위한 고유 식별 번호 |
-| username | VARCHAR(50) | NOT NULL, UNIQUE | 사용자의 로그인 아이디 |
-| password_hash | VARCHAR(255) | NOT NULL | 사용자의 비밀번호를 해시 처리한 값 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 사용자 고유 식별 번호 |
+| username | VARCHAR(50) | NOT NULL, UNIQUE | 사용자 로그인 아이디 |
+| password_hash | VARCHAR(255) | NOT NULL | 해시 처리된 비밀번호 |
 | created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 계정 생성 일시 |
+| role | ENUM('user', 'admin') | NOT NULL, DEFAULT 'user' | 사용자 권한 |
 
-사용자 아이디에 UNIQUE 제약 조건을 적용하여 중복 회원가입을 방지한다. 비밀번호는 평문이 아닌 해시값으로 저장한다.
+### 3-2. runs (게임 도전 기록)
 
-#### 3-2. runs (게임 도전 기록)
-
-사용자의 게임 도전 결과를 저장하며, 리더보드에서 순위 정보를 제공하기 위해 사용되는 테이블이다.
-
-| 컬럼명 | 자료형 | 제약 조건 | 설명 |
-|---|---|---|---|
-| id | INT | PK, NOT NULL, AUTO_INCREMENT | 게임 도전 기록의 고유 식별 번호 |
-| user_id | INT | FK, NOT NULL | 해당 기록을 등록한 사용자의 고유 번호 |
-| highest_floor | INT | NOT NULL | 사용자가 클리어한 최고 층수 |
-| class_name | VARCHAR(50) | NOT NULL | 해당 도전에서 사용한 클래스 정보 |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 도전 기록이 생성된 일시 |
-
-user_id는 users 테이블의 id를 참조한다. 사용자 계정이 삭제되면 해당 사용자의 도전 기록도 함께 삭제된다.
-
-#### 3-3. game_saves (게임 진행 상태)
-
-사용자의 현재 게임 진행 상태를 저장하는 테이블이다. 사용자가 게임을 종료하거나 페이지를 새로고침한 이후에도 저장된 데이터를 불러와 도전을 이어서 진행할 수 있도록 한다.
+사용자의 최고 도달 층수와 최종 빌드 정보를 저장하는 테이블이다.
 
 | 컬럼명 | 자료형 | 제약 조건 | 설명 |
-|---|---|---|---|
-| user_id | INT | PK, FK, NOT NULL | 저장 데이터를 소유한 사용자의 고유 번호 |
-| save_data | JSON | NOT NULL | 플레이어 능력치, 층수, 골드, 몬스터, 패시브, 아이템 등 게임 진행 데이터 |
-| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP | 게임 데이터가 마지막으로 저장 또는 수정된 일시 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 도전 기록 고유 번호 |
+| user_id | INT | FK, NOT NULL, UNIQUE | 사용자 고유 번호 |
+| highest_floor | INT | NOT NULL | 최고 도달 층수 |
+| class_name | VARCHAR(50) | NOT NULL | 플레이어 직업 |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 기록 생성 일시 |
+| final_stats | LONGTEXT | NULL, CHECK (JSON_VALID) | 최종 능력치 정보 |
+| special_items | LONGTEXT | NULL, CHECK (JSON_VALID) | 획득한 특수 아이템 정보 |
+| passives | LONGTEXT | NULL, CHECK (JSON_VALID) | 패시브 스킬 강화 정보 |
 
-user_id를 기본 키와 외래 키로 동시에 사용하여 사용자 한 명당 하나의 게임 저장 데이터를 관리한다.
+### 3-3. runs_archive (도전 기록 보관)
 
-게임 진행 정보를 JSON 형태로 저장함으로써 다양한 게임 상태를 하나의 컬럼에서 관리할 수 있도록 설계하였다.
-
-#### 3-4. posts (커뮤니티 게시글)
-
-사용자가 커뮤니티에 작성한 게시글을 저장하고 관리하는 테이블이다.
+과거 도전 기록을 별도로 보관하는 테이블이다.
 
 | 컬럼명 | 자료형 | 제약 조건 | 설명 |
-|---|---|---|---|
-| id | INT | PK, NOT NULL, AUTO_INCREMENT | 게시글의 고유 식별 번호 |
-| user_id | INT | FK, NOT NULL | 게시글을 작성한 사용자의 고유 번호 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 보관 기록 고유 번호 |
+| user_id | INT | NOT NULL | 기록을 달성한 사용자 번호 |
+| username | VARCHAR(50) | NOT NULL | 기록을 달성한 사용자 이름 |
+| highest_floor | INT | NOT NULL | 최고 도달 층수 |
+| class_name | VARCHAR(50) | NOT NULL | 플레이어 직업 |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 기록 생성 일시 |
+
+### 3-4. game_saves (게임 저장 데이터)
+
+사용자의 현재 게임 진행 상태를 JSON 형식으로 저장하는 테이블이다.
+
+| 컬럼명 | 자료형 | 제약 조건 | 설명 |
+| --- | --- | --- | --- |
+| user_id | INT | PK, FK, NOT NULL | 사용자 고유 번호 |
+| save_data | LONGTEXT | NOT NULL, CHECK (JSON_VALID) | 게임 진행 상태 |
+| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP | 마지막 저장 일시 |
+
+### 3-5. boards (게시판)
+
+커뮤니티의 게시판 분류 및 작성 권한을 관리하는 테이블이다.
+
+| 컬럼명 | 자료형 | 제약 조건 | 설명 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 게시판 고유 번호 |
+| name | VARCHAR(50) | NOT NULL, UNIQUE | 게시판 이름 |
+| admin_only | TINYINT(1) | NOT NULL, DEFAULT 0 | 관리자 전용 작성 여부 |
+| sort_order | INT | NOT NULL, DEFAULT 0 | 게시판 정렬 순서 |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 게시판 생성 일시 |
+
+### 3-6. posts (게시글)
+
+커뮤니티에 등록된 게시글을 저장하는 테이블이다.
+
+| 컬럼명 | 자료형 | 제약 조건 | 설명 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 게시글 고유 번호 |
+| user_id | INT | FK, NOT NULL | 작성자 고유 번호 |
+| board_id | INT | FK, NOT NULL, DEFAULT 1 | 소속 게시판 번호 |
 | title | VARCHAR(200) | NOT NULL | 게시글 제목 |
-| content | TEXT | NOT NULL | 게시글 본문 |
+| content | TEXT | NOT NULL | 게시글 내용 |
 | created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 게시글 작성 일시 |
-| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP | 게시글의 마지막 수정 일시 |
+| updated_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP | 게시글 수정 일시 |
 
-user_id를 통해 게시글 작성자를 식별하며, 사용자 계정이 삭제되면 해당 사용자가 작성한 게시글도 함께 삭제된다.
+### 3-7. comments (댓글)
 
-### 4. 게임 저장 JSON 데이터 구조
+게시글에 등록된 댓글 정보를 저장하는 테이블이다.
 
-game_saves 테이블의 save_data 컬럼은 다음과 같은 데이터를 포함한다.
+| 컬럼명 | 자료형 | 제약 조건 | 설명 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 댓글 고유 번호 |
+| post_id | INT | FK, NOT NULL | 대상 게시글 번호 |
+| user_id | INT | FK, NOT NULL | 댓글 작성자 번호 |
+| content | TEXT | NOT NULL | 댓글 내용 |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 댓글 작성 일시 |
 
-| 속성명 | 데이터 유형 | 설명 |
-|---|---|---|
-| version | Number | 게임 저장 데이터의 버전 |
-| phase | String | 전투, 보상 선택, 상점 이용 등의 현재 진행 단계 |
-| floor | Number | 현재 도전 중인 탑의 층수 |
-| classKey | String | 선택한 플레이어 클래스의 식별자 |
-| player | Object | 플레이어의 기본 능력치, 현재 체력 및 초기 능력치 배분 정보 |
-| enemy | Object | 현재 몬스터의 능력치 및 전투 상태 |
-| gold | Number | 플레이어가 보유한 골드 |
-| passives | Array | 구매한 클래스 전용 패시브 목록 |
-| items | Object | 획득한 특수 아이템의 종류 및 보유 개수 |
-| rewards | Array | 현재 선택할 수 있는 보상 목록 |
-| rerollCount | Number | 현재 층에서 사용한 보상 리롤 횟수 |
+### 3-8. post_likes (게시글 추천)
 
-### 5. 테이블 관계
+사용자의 게시글 추천 정보를 저장하는 테이블이다.
 
-| 기준 테이블 | 참조 테이블 | 관계 | 설명 |
-|---|---|---|---|
-| users | runs | 1:N | 한 명의 사용자가 여러 도전 기록을 가질 수 있음 |
-| users | game_saves | 1:0..1 | 한 명의 사용자가 최대 하나의 게임 저장 데이터를 가질 수 있음 |
-| users | posts | 1:N | 한 명의 사용자가 여러 게시글을 작성할 수 있음 |
+| 컬럼명 | 자료형 | 제약 조건 | 설명 |
+| --- | --- | --- | --- |
+| post_id | INT | PK, FK, NOT NULL | 추천 대상 게시글 번호 |
+| user_id | INT | PK, FK, NOT NULL | 추천한 사용자 번호 |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 추천 등록 일시 |
 
-모든 외래 키에 ON DELETE CASCADE를 적용하여 사용자 계정 삭제 시 관련 도전 기록, 게임 저장 데이터 및 게시글이 함께 삭제되도록 구성하였다. 이를 통해 데이터의 참조 무결성을 유지한다.
+post_id와 user_id를 복합 기본 키로 구성한다.
 
-### 6. 주요 제약 조건
+### 3-9. post_reports (게시글 신고)
 
-| 제약 조건 | 설명 |
-|---|---|
-| PRIMARY KEY | 각 레코드를 고유하게 식별 |
-| FOREIGN KEY | 다른 테이블의 기본 키를 참조하여 데이터 간 관계를 형성 |
-| NOT NULL | 해당 컬럼에 NULL 값이 저장되는 것을 방지 |
-| UNIQUE | 동일한 값의 중복 저장을 방지 |
-| AUTO_INCREMENT | 새로운 레코드 생성 시 식별 번호를 자동으로 증가 |
-| DEFAULT CURRENT_TIMESTAMP | 별도의 값이 지정되지 않으면 현재 일시를 저장 |
-| ON UPDATE CURRENT_TIMESTAMP | 레코드 변경 시 수정 일시를 자동으로 갱신 |
-| ON DELETE CASCADE | 참조 대상 레코드가 삭제되면 관련 레코드도 함께 삭제 |
+게시글에 대한 신고 내용과 관리자의 처리 상태를 저장하는 테이블이다.
 
-### 7. 데이터베이스 ERD
+| 컬럼명 | 자료형 | 제약 조건 | 설명 |
+| --- | --- | --- | --- |
+| id | INT | PK, NOT NULL, AUTO_INCREMENT | 신고 고유 번호 |
+| post_id | INT | FK, DEFAULT NULL | 신고 대상 게시글 번호 |
+| user_id | INT | FK, NOT NULL | 신고한 사용자 번호 |
+| post_title | VARCHAR(200) | NOT NULL | 신고 대상 게시글 제목 |
+| reason | VARCHAR(500) | NOT NULL | 신고 사유 |
+| status | ENUM('pending', 'dismissed', 'resolved') | NOT NULL, DEFAULT 'pending' | 신고 처리 상태 |
+| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 신고 접수 일시 |
+| processed_at | TIMESTAMP | DEFAULT NULL | 신고 처리 일시 |
+
+---
+
+## 4. 테이블 관계
+
+| 부모 테이블 | 자식 테이블 | 외래 키 | 관계 | 삭제 정책 |
+| --- | --- | --- | --- | --- |
+| users | runs | user_id | 1 : 0..1 | CASCADE |
+| users | game_saves | user_id | 1 : 0..1 | CASCADE |
+| users | posts | user_id | 1 : N | CASCADE |
+| users | comments | user_id | 1 : N | CASCADE |
+| users | post_likes | user_id | 1 : N | CASCADE |
+| users | post_reports | user_id | 1 : N | CASCADE |
+| boards | posts | board_id | 1 : N | RESTRICT |
+| posts | comments | post_id | 1 : N | CASCADE |
+| posts | post_likes | post_id | 1 : N | CASCADE |
+| posts | post_reports | post_id | 0..1 : N | SET NULL |
+
+runs_archive는 외래 키가 선언되지 않은 독립 테이블이다.
+
+---
+
+## 5. UNIQUE 제약 조건
+
+| 테이블명 | 대상 컬럼 | 목적 |
+| --- | --- | --- |
+| users | username | 사용자 아이디 중복 방지 |
+| runs | user_id | 사용자별 최고 기록 1개 유지 |
+| boards | name | 게시판 이름 중복 방지 |
+| post_reports | post_id, user_id | 동일 게시글에 대한 중복 신고 방지 |
+
+post_likes는 post_id와 user_id의 복합 기본 키를 통해
+동일 게시글에 대한 중복 추천을 방지한다.
+
+---
+
+## 6. 인덱스 구성
+
+| 테이블명 | 인덱스명 | 대상 컬럼 |
+| --- | --- | --- |
+| runs | idx_runs_class_floor | class_name, highest_floor DESC |
+| posts | idx_posts_board_created | board_id, created_at |
+| comments | idx_comments_post_created | post_id, created_at |
+| post_reports | idx_reports_status | status, created_at |
+
+※ 기본 키, UNIQUE 키 및 단일 외래 키 인덱스는 생략한다.
+
+---
+
+## 7. ERD (Entity Relationship Diagram)
 
 ```mermaid
 erDiagram
-    users ||--o{ runs : "도전 기록"
-    users ||--o| game_saves : "게임 저장"
-    users ||--o{ posts : "게시글 작성"
+
+    users ||--o| runs : records
+    users ||--o| game_saves : saves
+    users ||--o{ posts : writes
+    users ||--o{ comments : writes
+    users ||--o{ post_likes : likes
+    users ||--o{ post_reports : reports
+
+    boards ||--o{ posts : contains
+
+    posts ||--o{ comments : contains
+    posts ||--o{ post_likes : receives
+    posts |o--o{ post_reports : receives
 
     users {
-        INT id PK
-        VARCHAR username UK
-        VARCHAR password_hash
-        TIMESTAMP created_at
+        int id PK
+        varchar username UK
+        varchar password_hash
+        timestamp created_at
+        enum role
     }
 
     runs {
-        INT id PK
-        INT user_id FK
-        INT highest_floor
-        VARCHAR class_name
-        TIMESTAMP created_at
+        int id PK
+        int user_id FK,UK
+        int highest_floor
+        varchar class_name
+        timestamp created_at
+        longtext final_stats
+        longtext special_items
+        longtext passives
+    }
+
+    runs_archive {
+        int id PK
+        int user_id
+        varchar username
+        int highest_floor
+        varchar class_name
+        timestamp created_at
     }
 
     game_saves {
-        INT user_id PK, FK
-        JSON save_data
-        TIMESTAMP updated_at
+        int user_id PK,FK
+        longtext save_data
+        timestamp updated_at
+    }
+
+    boards {
+        int id PK
+        varchar name UK
+        tinyint admin_only
+        int sort_order
+        timestamp created_at
     }
 
     posts {
-        INT id PK
-        INT user_id FK
-        VARCHAR title
-        TEXT content
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
+        int id PK
+        int user_id FK
+        int board_id FK
+        varchar title
+        text content
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    comments {
+        int id PK
+        int post_id FK
+        int user_id FK
+        text content
+        timestamp created_at
+    }
+
+    post_likes {
+        int post_id PK,FK
+        int user_id PK,FK
+        timestamp created_at
+    }
+
+    post_reports {
+        int id PK
+        int post_id FK
+        int user_id FK
+        varchar post_title
+        varchar reason
+        enum status
+        timestamp created_at
+        timestamp processed_at
     }
 ```
+
+---
+
+## 8. 데이터베이스 설계 특징
+
+- 기본 키 및 외래 키를 통한 참조 무결성 유지
+- UNIQUE 제약 조건을 통한 중복 데이터 방지
+- 복합 기본 키를 활용한 게시글 추천 관리
+- 사용자별 최고 도전 기록 및 게임 저장 데이터 관리
+- JSON 형식의 게임 상태 및 최종 빌드 정보 저장
+- JSON_VALID 제약 조건을 통한 JSON 데이터 검증
+- ENUM 자료형을 활용한 사용자 권한 및 신고 상태 관리
+- CASCADE를 활용한 종속 데이터 삭제
+- SET NULL을 활용한 게시글 삭제 후 신고 기록 보존
+- 복합 인덱스를 활용한 순위 및 게시글 조회 최적화
+- 독립 테이블을 활용한 과거 도전 기록 보관
