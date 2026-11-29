@@ -26,7 +26,8 @@ import {
 import {
   getRerollCost,
   canReroll,
-  previewSpecialReward
+  previewSpecialReward,
+  refreshSpecialReward
 } from "./reward.js";
 
 import {
@@ -1654,7 +1655,14 @@ export function renderRewards() {
     return;
   }
 
-  for (const reward of state.rewards) {
+  for (const storedReward of state.rewards) {
+
+    // 기존 저장에 남은 보상 설명을 현재 아이템 규칙으로 표시.
+    const reward = refreshSpecialReward(
+      storedReward,
+      state.items,
+      state.floor
+    );
 
     const button = createChoiceButton({
 
