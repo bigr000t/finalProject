@@ -192,7 +192,7 @@ export const MONSTERS = [
     name: "와이번",
     image: "/images/boss00.png",
     hp: 280,
-    atk: 45,
+    atk: 25,
     spd: 1.00,
     crit: 0.24,
     isBoss: true
@@ -203,7 +203,7 @@ export const MONSTERS = [
     name: "드래곤",
     image: "/images/boss01.png",
     hp: 450,
-    atk: 70,
+    atk: 48,
     spd: 1.00,
     crit: 0.20,
     isBoss: true
