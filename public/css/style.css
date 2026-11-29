@@ -663,228 +663,139 @@ button:disabled {
 /* ==================== 주요 버튼 : C+D ==================== */
 
 button.primary {
+  position: relative;
+  isolation: isolate;
 
   min-height: 46px;
-
   min-width: 140px;
 
-  padding: 12px 42px;
+  padding: 12px 44px;
 
-  border: 4px solid transparent;
-
+  border: none;
   border-radius: 0;
 
   color: #e8d6ae;
-
   font-weight: normal;
 
+  /* 황철 외곽 전체 */
 
-  /* 흑철 내부와 황철 테두리 */
-
-  background:
-
-    linear-gradient(
-
-      to bottom,
-
-      #424248 0px,
-
-      #424248 4px,
-
-      #2c2c31 4px,
-
-      #2c2c31 calc(100% - 4px),
-
-      #111113 calc(100% - 4px),
-
-      #111113 100%
-
-    ) padding-box,
-
-
-    linear-gradient(
-
-      135deg,
-
-      #d3af6f 0%,
-
-      #ba9657 40%,
-
-      #76552c 85%
-
-    ) border-box;
-
-
-  /* 계단형 도트 실루엣 */
-
-  clip-path: polygon(
-
-    16px 0,
-
-    calc(100% - 16px) 0,
-
-    calc(100% - 16px) 5px,
-
-    calc(100% - 8px) 5px,
-
-    calc(100% - 8px) 10px,
-
-    100% 10px,
-
-    100% calc(100% - 10px),
-
-    calc(100% - 8px) calc(100% - 10px),
-
-    calc(100% - 8px) calc(100% - 5px),
-
-    calc(100% - 16px) calc(100% - 5px),
-
-    calc(100% - 16px) 100%,
-
-    16px 100%,
-
-    16px calc(100% - 5px),
-
-    8px calc(100% - 5px),
-
-    8px calc(100% - 10px),
-
-    0 calc(100% - 10px),
-
-    0 10px,
-
-    8px 10px,
-
-    8px 5px,
-
-    16px 5px
-
+  background: linear-gradient(
+    135deg,
+    #d3af6f 0%,
+    #ba9657 45%,
+    #76552c 100%
   );
 
+  clip-path: polygon(
+    24px 0,
+    calc(100% - 24px) 0,
+    calc(100% - 24px) 4px,
+    calc(100% - 16px) 4px,
+    calc(100% - 16px) 8px,
+    calc(100% - 8px) 8px,
+    calc(100% - 8px) 12px,
+    100% 12px,
+
+    100% calc(100% - 12px),
+    calc(100% - 8px) calc(100% - 12px),
+    calc(100% - 8px) calc(100% - 8px),
+    calc(100% - 16px) calc(100% - 8px),
+    calc(100% - 16px) calc(100% - 4px),
+    calc(100% - 24px) calc(100% - 4px),
+    calc(100% - 24px) 100%,
+
+    24px 100%,
+    24px calc(100% - 4px),
+    16px calc(100% - 4px),
+    16px calc(100% - 8px),
+    8px calc(100% - 8px),
+    8px calc(100% - 12px),
+    0 calc(100% - 12px),
+
+    0 12px,
+    8px 12px,
+    8px 8px,
+    16px 8px,
+    16px 4px,
+    24px 4px
+  );
+
+  box-shadow: none;
+}
+
+
+/* ==================== 내부 흑철 판 ==================== */
+
+button.primary::before {
+  content: "";
+
+  position: absolute;
+  inset: 3px;
+
+  z-index: -1;
+
+  pointer-events: none;
+
+  background: linear-gradient(
+    to bottom,
+    #17171a 0px,
+    #17171a 2px,
+    #424248 2px,
+    #424248 6px,
+    #2c2c31 6px,
+    #2c2c31 calc(100% - 6px),
+    #111113 calc(100% - 6px),
+    #111113 100%
+  );
+
+  clip-path: inherit;
 }
 
 
 /* ==================== 황철 리벳 ==================== */
 
-button.primary::before,
 button.primary::after {
-
   content: "";
 
   position: absolute;
-
-  top: 50%;
-
-  width: var(--rivet-size);
-
-  height: var(--rivet-size);
-
-  transform: translateY(-50%);
+  inset: 0;
 
   pointer-events: none;
 
+  --rivet-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath d='M12 0H20V4H24V8H28V12H32V20H28V24H24V28H20V32H12V28H8V24H4V20H0V12H4V8H8V4H12Z' fill='%236d4d26'/%3E%3Cpath d='M12 4H20V8H24V12H28V20H24V24H20V28H12V24H8V20H4V12H8V8H12Z' fill='%23ba9657'/%3E%3Cpath d='M12 8H20V12H24V20H20V24H12V20H8V12H12Z' fill='%23e5c78c'/%3E%3Crect x='12' y='8' width='8' height='4' fill='%23f1dba9'/%3E%3C/svg%3E");
 
-  background:
+  background-image:
+    var(--rivet-image),
+    var(--rivet-image);
 
-    radial-gradient(
+  background-repeat: no-repeat;
 
-      circle at 35% 30%,
+  background-size:
+    var(--rivet-size) var(--rivet-size);
 
-      #f1dba9 0%,
-
-      #e5c78c 18%,
-
-      #ba9657 38%,
-
-      #ba9657 58%,
-
-      #6d4d26 60%,
-
-      #6d4d26 100%
-
-    );
-
-
-  clip-path: polygon(
-
-    35% 0,
-
-    65% 0,
-
-    65% 15%,
-
-    85% 15%,
-
-    85% 35%,
-
-    100% 35%,
-
-    100% 65%,
-
-    85% 65%,
-
-    85% 85%,
-
-    65% 85%,
-
-    65% 100%,
-
-    35% 100%,
-
-    35% 85%,
-
-    15% 85%,
-
-    15% 65%,
-
-    0 65%,
-
-    0 35%,
-
-    15% 35%,
-
-    15% 15%,
-
-    35% 15%
-
-  );
-
-}
-
-button.primary::before {
-
-  left: var(--rivet-offset);
-
-}
-
-button.primary::after {
-
-  right: var(--rivet-offset);
-
+  background-position:
+    var(--rivet-offset) center,
+    calc(100% - var(--rivet-offset)) center;
 }
 
 
 /* ==================== 주요 버튼 호버 ==================== */
 
 button.primary:hover:not(:disabled) {
-
   color: var(--gold-light);
 
-  border-color: transparent;
-
   filter: brightness(1.2);
-
 }
 
 
 /* ==================== 주요 버튼 클릭 ==================== */
 
 button.primary:active:not(:disabled) {
-
   transform: translateY(2px);
 
   filter: brightness(0.9);
 
+  box-shadow: none;
 }
 
 
@@ -900,11 +811,8 @@ a:focus-visible {
 }
 
 button.primary:focus-visible {
-
   outline: none;
-
-  box-shadow: inset 0 0 0 2px var(--gold-light);
-
+  filter: brightness(1.3);
 }
 
 
