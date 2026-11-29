@@ -44,6 +44,7 @@ import {
   getFloorItemBonuses,
   getSpecialItemDropChance,
   getReflectionDamage,
+  getShiningBladeDamage,
   getCrownMultipliers,
   ITEM_CONFIG
 } from "./item.js";
@@ -505,6 +506,21 @@ function showDamagePopup(event) {
 
       offsetX = -30;
       offsetY = -15;
+
+      break;
+
+
+    // ==================== 빛나는 칼날 ====================
+
+    case "shiningBlade":
+
+      target = DOM.enemyAvatar;
+      text = `빛나는 칼날 ${event.damage}`;
+      // 기존 피해 팝업 스타일 재사용 (CSS 추가 불필요)
+      popupType = "reflection shining-blade";
+
+      offsetX = 35;
+      offsetY = 12;
 
       break;
 
@@ -2106,7 +2122,9 @@ export function renderItems() {
 
       `HP / ATK / AP ×${formatDecimal(crown.primary)}`,
 
-      `SPD / 치확 / 치피 ×${formatDecimal(crown.secondary)}`,
+      `SPD ×${formatDecimal(crown.secondary)}`,
+
+      `치확 / 치피 ×${formatDecimal(crown.critical)}`,
 
       "클래스 패시브는 정상 적용됩니다."
 
@@ -2263,6 +2281,18 @@ export function renderItems() {
           break;
 
 
+        // ==================== 빛나는 칼날 ====================
+
+        case "shiningBlade":
+
+          effectText +=
+            ` / 현재 추가 피해 ${formatNumber(
+              getShiningBladeDamage(state.items, state.floor)
+            )}`;
+
+          break;
+
+
         // ==================== 가시 장갑 ====================
 
         case "thornGloves":
@@ -2303,7 +2333,9 @@ export function renderItems() {
 
             `HP·ATK·AP ×${formatDecimal(crown.primary)}`,
 
-            `SPD·치확·치피 ×${formatDecimal(crown.secondary)}`
+            `SPD ×${formatDecimal(crown.secondary)}`,
+
+            `치확·치피 ×${formatDecimal(crown.critical)}`
 
           ].join(" / ");
 
@@ -2462,8 +2494,12 @@ export function renderBuild() {
         formatDecimal(stats.crownPrimary)
       }`,
 
-      `SPD / 치확 / 치피 배율: ×${
+      `SPD 배율: ×${
         formatDecimal(stats.crownSecondary)
+      }`,
+
+      `치확 / 치피 배율: ×${
+        formatDecimal(stats.crownCritical)
       }`
     );
   }
@@ -2581,7 +2617,19 @@ export function renderBuild() {
     lines.push(
       `기본 공격 흡혈률: ${
         formatPercent(items.lifesteal)
-      }`
+      } (최소 회복량 ${ITEM_CONFIG.minLifestealHeal})`
+    );
+  }
+
+
+  // ==================== 빛나는 칼날 ====================
+
+  if (items.shiningBladeStacks > 0) {
+
+    lines.push(
+      `빛나는 칼날: 기본 공격당 추가 피해 ${formatNumber(
+        getShiningBladeDamage(state.items, state.floor)
+      )}`
     );
   }
 
@@ -2709,6 +2757,15 @@ export function renderBuild() {
     lines.push(
       `치명타 확률 페널티: -${
         formatPercentPoint(items.critPenalty)
+      }`
+    );
+  }
+
+  if (items.critDamagePenalty > 0) {
+
+    lines.push(
+      `치명타 피해량 페널티: -${
+        formatPercentPoint(items.critDamagePenalty)
       }`
     );
   }
@@ -3572,6 +3629,20 @@ export function renderBattleEvent(event) {
       event.message,
       "reduction"
     );
+
+    return;
+  }
+
+
+  // ==================== 빛나는 칼날 ====================
+
+  if (event.type === "shiningBlade") {
+
+    showDamagePopup(event);
+
+    // 별도 아바타 애니메이션을 실행하지 않아 기존 공격 및
+    // 마력 폭발, 사망 연출을 중단하지 않음.
+    addLog(event.message, "damage-bonus");
 
     return;
   }
