@@ -10,11 +10,15 @@ export const ITEM_CONFIG = {
   berserkerHpRatio: 0.33,
   huntingHpRatio: 0.33,
   guardDamageReduction: 0.32,
+  minLifestealHeal: 4,
 
   // 오만의 왕관
-  crownBaseMultiplier: 1.16,
-  crownPrimaryCoefficient: 0.04,
-  crownSecondaryCoefficient: 0.024
+  crownBaseMultiplier: 1.32,
+  crownSpeedBaseMultiplier: 1.16,
+  crownCriticalBaseMultiplier: 1.08,
+  crownPrimaryCoefficient: 0.016,
+  crownSecondaryCoefficient: 0.016,
+  crownCriticalCoefficient: 0.016
 };
 
 
@@ -30,7 +34,7 @@ export const SPECIAL_ITEMS = [
     emoji: "🩸",
     type: "lifesteal",
     values: [0, 0.036, 0.072, 0.108],
-    description: "기본 공격으로 가한 실제 피해량에 비례하여 체력을 회복합니다."
+    description: "기본 공격으로 가한 실제 피해량에 비례하여 체력을 회복합니다. 피해를 입히면 최소 4만큼 회복합니다."
   },
 
   {
@@ -47,12 +51,12 @@ export const SPECIAL_ITEMS = [
     name: "가시 장갑",
     emoji: "🧤",
     type: "reflection",
-    values: [0, 16, 32, 64],
+    values: [0, 6, 12, 18],
 
     subEffects: [
       {
         type: "floorReflection",
-        values: [0, 0.32, 0.64, 0.96]
+        values: [0, 0.36, 0.72, 1.08]
       }
     ],
 
@@ -99,9 +103,17 @@ export const SPECIAL_ITEMS = [
     id: "shiningBlade",
     name: "빛나는 칼날",
     emoji: "⚔️",
-    type: "percentSpd",
-    values: [0, 0.12, 0.24, 0.36],
-    description: "공격 속도가 일정 비율만큼 증가합니다."
+    type: "flatSpd",
+    values: [0, 0.06, 0.12, 0.18],
+
+    subEffects: [
+      {
+        type: "shiningBladeStacks",
+        values: [0, 1, 2, 3]
+      }
+    ],
+
+    description: "공격 속도가 고정 수치만큼 증가합니다. 기본 공격 시 (1 + 현재 층수 / 6) × 중첩 수의 고정 추가 피해를 줍니다. 추가 피해는 치명타, 피해량 난수, 흡혈의 영향을 받지 않습니다."
   },
 
   {
@@ -175,7 +187,7 @@ export const SPECIAL_ITEMS = [
     name: "수호자의 망토",
     emoji: "🧥",
     type: "guardChance",
-    values: [0, 0.09, 0.18, 0.27],
+    values: [0, 0.10, 0.20, 0.30],
     description: "피격 시 일정 확률로 해당 공격의 피해량을 32% 감소시킵니다."
   },
 
@@ -256,16 +268,20 @@ export const SPECIAL_ITEMS = [
     name: "맹목의 검",
     emoji: "⚔️",
     type: "damageBonus",
-    values: [0, 0.20, 0.40, 0.60],
+    values: [0, 0.16, 0.32, 0.48],
 
     subEffects: [
       {
         type: "critPenalty",
         values: [0, 0.16, 0.32, 0.48]
+      },
+      {
+        type: "critDamagePenalty",
+        values: [0, 0.16, 0.32, 0.48]
       }
     ],
 
-    description: "치명타 확률이 감소하는 대신 기본 공격 피해량이 증가합니다."
+    description: "치명타 확률과 치명타 피해량이 감소하는 대신 기본 공격 피해량이 증가합니다."
   },
 
   {
@@ -299,17 +315,17 @@ export const SPECIAL_ITEMS = [
     id: "recklessBlade",
     name: "경솔한 칼날",
     emoji: "⚔️",
-    type: "percentSpd",
-    values: [0, 0.24, 0.48, 0.72],
+    type: "flatSpd",
+    values: [0, 0.4, 0.8, 1.2],
 
     subEffects: [
       {
         type: "damagePenalty",
-        values: [0, 0.16, 0.32, 0.48]
+        values: [0, 0.10, 0.20, 0.30]
       }
     ],
 
-    description: "기본 공격 피해량이 감소하는 대신 공격 속도가 증가합니다."
+    description: "기본 공격 피해량이 감소하는 대신 공격 속도가 고정 수치만큼 증가합니다."
   },
 
   {
@@ -359,7 +375,7 @@ export const SPECIAL_ITEMS = [
     // 획득 즉시 최대 중첩
     instantMaxStack: true,
 
-    description: "다른 모든 특수 아이템의 효과를 무효화합니다. 모든 능력치가 16% 증가하며, 무효화된 아이템 하나당 최대 생명력·공격력·주문력의 배율이 0.04, 공격 속도·치명타 확률·치명타 피해량의 배율이 0.024 증가합니다."
+    description: "다른 모든 특수 아이템의 효과를 무효화합니다. 최대 생명력·공격력·주문력 32%, 공격 속도 16%, 치명타 확률·치명타 피해량 8%의 기본 배율 증가를 얻으며, 무효화된 아이템 하나당 모든 능력치 배율이 0.016 증가합니다."
   }
 
 ];
@@ -474,7 +490,8 @@ export function getCrownMultipliers(items) {
       active: false,
       count: 0,
       primary: 1,
-      secondary: 1
+      secondary: 1,
+      critical: 1
     };
 
   }
@@ -492,10 +509,15 @@ export function getCrownMultipliers(items) {
       ITEM_CONFIG.crownBaseMultiplier +
       count * ITEM_CONFIG.crownPrimaryCoefficient,
 
-    // SPD / CRIT / CRIT DAMAGE
+    // SPD (기존 secondary 필드 유지)
     secondary:
-      ITEM_CONFIG.crownBaseMultiplier +
-      count * ITEM_CONFIG.crownSecondaryCoefficient
+      ITEM_CONFIG.crownSpeedBaseMultiplier +
+      count * ITEM_CONFIG.crownSecondaryCoefficient,
+
+    // CRIT / CRIT DAMAGE
+    critical:
+      ITEM_CONFIG.crownCriticalBaseMultiplier +
+      count * ITEM_CONFIG.crownCriticalCoefficient
 
   };
 
@@ -739,6 +761,8 @@ export function getItemEffects(items) {
 
     lifesteal: 0,
 
+    shiningBladeStacks: 0,
+
     reflection: 0,
 
     floorReflection: 0,
@@ -806,6 +830,8 @@ export function getItemEffects(items) {
 
     critPenalty: 0,
 
+    critDamagePenalty: 0,
+
     percentHpPenalty: 0,
 
     atkToApConversion: 0,
@@ -819,7 +845,9 @@ export function getItemEffects(items) {
 
     crownPrimary: 1,
 
-    crownSecondary: 1
+    crownSecondary: 1,
+
+    crownCritical: 1
 
   };
 
@@ -840,6 +868,8 @@ export function getItemEffects(items) {
     effects.crownPrimary = crown.primary;
 
     effects.crownSecondary = crown.secondary;
+
+    effects.crownCritical = crown.critical;
 
     return effects;
 
@@ -958,6 +988,22 @@ export function getReflectionDamage(
 }
 
 
+// ==================== 빛나는 칼날 추가 피해 계산 ====================
+
+export function getShiningBladeDamage(items, floor = 1) {
+
+  const stacks = getItemEffects(items).shiningBladeStacks;
+
+  const currentFloor =
+    Number.isSafeInteger(floor) && floor >= 1
+      ? floor
+      : 1;
+
+  return Math.floor((1 + currentFloor / 6) * stacks + 1e-9);
+
+}
+
+
 // ==================== 아이템 효과 표시용 수치 ====================
 
 function formatItemNumber(value, digits = 3) {
@@ -1021,19 +1067,29 @@ export function getItemEffectText(
         return (
           `무효화된 아이템 ${crown.count}개` +
           ` / HP·ATK·AP ×${formatItemNumber(crown.primary)}` +
-          ` / SPD·치확·치피 ×${formatItemNumber(crown.secondary)}`
+          ` / SPD ×${formatItemNumber(crown.secondary)}` +
+          ` / 치확·치피 ×${formatItemNumber(crown.critical)}`
         );
 
       }
 
       return (
         "다른 특수 아이템 효과 무효화" +
-        " / 기본 능력치 배율 1.16" +
-        " / 아이템당 HP·ATK·AP 배율 +0.04" +
-        " / SPD·치확·치피 배율 +0.024"
+        " / HP·ATK·AP ×1.32 / SPD ×1.16 / 치확·치피 ×1.08" +
+        " / 아이템당 모든 능력치 배율 +0.016"
       );
 
     }
+
+
+    // ==================== 빛나는 칼날 ====================
+
+    case "shiningBlade":
+
+      return (
+        `공격 속도 +${formatItemNumber(value)}` +
+        ` / 기본 공격 추가 피해 ⌊(1 + 현재 층수 / 6) × ${stack}⌋`
+      );
 
 
     // ==================== 가시 장갑 ====================
@@ -1074,6 +1130,7 @@ export function getItemEffectText(
             item.subEffects[0].values[stack]
           )
         }%p` +
+        ` / 치명타 피해량 -${formatItemPercent(item.subEffects[1].values[stack])}%p` +
         ` / 기본 공격 피해 +${percent}%`
       );
 
@@ -1107,7 +1164,7 @@ export function getItemEffectText(
     case "recklessBlade":
 
       return (
-        `공격 속도 +${percent}%` +
+        `공격 속도 +${formatItemNumber(value)}` +
         ` / 기본 공격 피해 -${
           formatItemPercent(
             item.subEffects[0].values[stack]
@@ -1152,7 +1209,8 @@ export function getItemEffectText(
 
     case "lifesteal":
 
-      return `기본 공격 흡혈률 ${percent}%`;
+      return `기본 공격 흡혈률 ${percent}%` +
+        (stack > 0 ? ` / 최소 회복량 ${ITEM_CONFIG.minLifestealHeal}` : "");
 
 
     case "reflection":
