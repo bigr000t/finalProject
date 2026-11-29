@@ -399,16 +399,35 @@ export function renderBackground() {
 
   const background = getBattleBackground(state.floor);
 
+  const backgroundUrl =
+    `url('/images/${background}')`;
+
+
+  // ==================== 웹 전체 배경 동기화 ====================
+
+  if (document.body.dataset.worldBackground !== background) {
+
+    document.body.dataset.worldBackground = background;
+
+    document.body.style.setProperty(
+      "--world-background",
+      backgroundUrl
+    );
+
+  }
+
+
+  // ==================== 기존 전투 배경 ====================
+
   if (arena.dataset.background === background) {
     return;
   }
 
   arena.dataset.background = background;
 
-  arena.style.backgroundImage =
-    `url('/images/${background}')`;
-}
+  arena.style.backgroundImage = backgroundUrl;
 
+}
 
 // ==================== 캐릭터 이미지 출력 ====================
 
@@ -1266,13 +1285,22 @@ function playDeathEffect(event) {
 
 export function renderPlayer() {
 
-  if (!state.player) {
+  if (
+    !state.player ||
+    state.phase === "setup" ||
+    state.phase === "rolling"
+  ) {
 
     resetAvatarVisual(DOM.playerAvatar);
 
     visualState.playerDead = false;
 
-    DOM.playerAvatar.textContent = "🛡️";
+    renderAvatar(
+      DOM.playerAvatar,
+      "/images/seal00.png",
+      "도전자의 인장",
+      "🛡️"
+    );
     DOM.playerName.textContent = "도전자";
     DOM.playerHp.textContent = "HP —";
 
@@ -1342,14 +1370,23 @@ export function renderPlayer() {
 
 export function renderEnemy() {
 
-  if (!state.enemy) {
+  if (
+    !state.enemy ||
+    state.phase === "setup" ||
+    state.phase === "rolling"
+  ) {
 
     resetAvatarVisual(DOM.enemyAvatar);
 
     visualState.enemyKey = null;
     visualState.enemyDead = false;
 
-    DOM.enemyAvatar.textContent = "🐺";
+    renderAvatar(
+      DOM.enemyAvatar,
+      "/images/seal01.png",
+      "적대자의 인장",
+      "🐺"
+    );
 
     DOM.enemyAvatar.classList.remove(
       "boss-avatar"
