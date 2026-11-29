@@ -264,8 +264,8 @@
 
 /* ==================== 대기 상태 인장 ==================== */
 
-.battle-stage #playerAvatar img[src$="/challenger.png"],
-.battle-stage #enemyAvatar img[src$="/adversary.png"] {
+.battle-stage #playerAvatar img[src$="/seal00.png"],
+.battle-stage #enemyAvatar img[src$="/seal01.png"] {
   width: 76%;
   height: 76%;
 
