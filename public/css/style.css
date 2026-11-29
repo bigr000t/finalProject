@@ -662,7 +662,7 @@ button:disabled {
 
 /* ==================== 공통 문장형 버튼 ==================== */
 
-body button:not(#community button) {
+body button:where(:not(#community button)) {
 
   /* ==================== 기본 버튼 색상 ==================== */
 
@@ -1382,5 +1382,36 @@ form {
     transition: none;
 
   }
+
+}
+
+/* ==================== 녹색 금속 리벳 ==================== */
+
+button.choice-card.owned::after {
+
+  --rivet-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath d='M12 0H20V4H24V8H28V12H32V20H28V24H24V28H20V32H12V28H8V24H4V20H0V12H4V8H8V4H12Z' fill='%23395640'/%3E%3Cpath d='M12 4H20V8H24V12H28V20H24V24H20V28H12V24H8V20H4V12H8V8H12Z' fill='%2360856b'/%3E%3Cpath d='M12 8H20V12H24V20H20V24H12V20H8V12H12Z' fill='%23a2c5a8'/%3E%3Crect x='12' y='8' width='8' height='4' fill='%23d5f0d9'/%3E%3C/svg%3E");
+
+}
+
+
+/* ==================== 적색 금속 리벳 ==================== */
+
+button.abandon-button::after,
+button.leaderboard-delete-button::after,
+button.choice-card.fatal-reward::after,
+button.delete-btn:not(#community button)::after {
+
+  --rivet-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath d='M12 0H20V4H24V8H28V12H32V20H28V24H24V28H20V32H12V28H8V24H4V20H0V12H4V8H8V4H12Z' fill='%23633636'/%3E%3Cpath d='M12 4H20V8H24V12H28V20H24V24H20V28H12V24H8V20H4V12H8V8H12Z' fill='%23a35e5e'/%3E%3Cpath d='M12 8H20V12H24V20H20V24H12V20H8V12H12Z' fill='%23d99a9a'/%3E%3Crect x='12' y='8' width='8' height='4' fill='%23ffd1d1'/%3E%3C/svg%3E");
+
+}
+
+
+/* ==================== 위험 버튼 호버 문자 색상 ==================== */
+
+button.abandon-button:hover:not(:disabled),
+button.leaderboard-delete-button:hover:not(:disabled),
+button.delete-btn:not(#community button):hover:not(:disabled) {
+
+  color: #ffd1d1;
 
 }
