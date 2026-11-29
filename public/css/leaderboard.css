@@ -1,6 +1,9 @@
+
 /* ==================== 리더보드 ==================== */
 
 #leaderboard {
+  font-family: var(--font-display);
+
   border-top: 3px double var(--gold-dark);
 }
 
@@ -8,34 +11,94 @@
   margin-bottom: 20px;
 }
 
+#leaderboard .panel-head h2 {
+  font-family: var(--font-display);
+  font-weight: normal;
+
+  color: var(--gold-light);
+}
+
 
 /* ==================== 리더보드 탭 ==================== */
 
 .leaderboard-tabs {
   display: flex;
+
   gap: 6px;
+
   margin-bottom: 16px;
 }
 
 .leaderboard-tab {
   flex: 1;
+
   padding: 12px 6px;
-  background: var(--input);
+
+  background: linear-gradient(
+    to bottom,
+    var(--iron),
+    var(--iron-dark)
+  );
+
   border: 1px solid var(--border);
+
   color: var(--muted);
+
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: normal;
+
   cursor: pointer;
+
+  box-shadow:
+    inset 0 1px 0 var(--iron-light),
+    0 3px 0 var(--border-dark);
 }
 
-.leaderboard-tab:hover {
-  color: var(--gold);
+.leaderboard-tab:hover:not(:disabled) {
+  color: var(--gold-light);
+
   border-color: var(--gold-dark);
+
+  background: linear-gradient(
+    to bottom,
+    var(--iron-light),
+    var(--iron)
+  );
 }
+
+
+/* ==================== 활성화된 리더보드 탭 ==================== */
 
 .leaderboard-tab.active {
-  background: #38332a;
-  color: var(--gold);
+  background: linear-gradient(
+    to bottom,
+    #494032,
+    #302a21
+  );
+
+  color: var(--gold-light);
+
   border-color: var(--gold);
-  font-weight: bold;
+
+  font-weight: normal;
+
+  box-shadow:
+    inset 0 1px 0 var(--gold-dark),
+    inset 0 -3px 0 var(--gold-dark),
+    0 0 8px rgba(186, 150, 87, 0.15);
+}
+
+.leaderboard-tab.active:hover:not(:disabled) {
+  background: linear-gradient(
+    to bottom,
+    #534837,
+    #383025
+  );
+
+  color: var(--gold-light);
+
+  border-color: var(--gold-light);
 }
 
 
@@ -43,77 +106,155 @@
 
 .leaderboard-table {
   width: 100%;
+
   border-collapse: collapse;
+
   background-color: var(--input);
+
   border: 1px solid var(--border);
+
+  font-family: var(--font-display);
+  font-size: 16px;
+
   font-variant-numeric: tabular-nums;
 }
 
 .leaderboard-table th {
   padding: 14px 16px;
-  background-color: #383838;
-  color: var(--gold);
+
+  background: linear-gradient(
+    to bottom,
+    var(--iron-light),
+    var(--iron)
+  );
+
+  color: var(--gold-light);
+
   border-bottom: 1px solid var(--gold-dark);
+
   text-align: left;
-  font-size: 13px;
+
+  font-size: 14px;
   font-weight: normal;
 }
 
 .leaderboard-table td {
   padding: 14px 16px;
+
   border-bottom: 1px solid var(--border);
 }
 
+.leaderboard-table tbody tr {
+  transition: background-color 0.15s;
+}
+
 .leaderboard-table tbody tr:hover {
-  background-color: #35332e;
+  background-color: #38332a;
 }
 
 .leaderboard-table th:first-child,
 .leaderboard-table td:first-child {
   width: 80px;
+
   text-align: center;
 }
 
 .leaderboard-table th:last-child,
 .leaderboard-table td:last-child {
   width: 140px;
+
   text-align: right;
 }
 
 .leaderboard-table td[colspan="3"] {
   width: auto;
+
   text-align: center;
+
   color: var(--muted);
 }
 
 
 /* ==================== 상위 랭커 ==================== */
 
+/* 1위 : 황철 */
+
 .rank-first {
-  color: #d4b477;
-  font-weight: bold;
+  color: #e8c47d;
+
+  font-weight: normal;
+
+  text-shadow:
+    0 0 6px rgba(232, 196, 125, 0.25);
 }
+
+
+/* 2위 : 은철 */
 
 .rank-second {
-  color: #bfc3c7;
-  font-weight: bold;
+  color: #c5c9ce;
+
+  font-weight: normal;
+
+  text-shadow:
+    0 0 6px rgba(197, 201, 206, 0.15);
 }
+
+
+/* 3위 : 적동 */
 
 .rank-third {
-  color: #bd8b64;
-  font-weight: bold;
+  color: #c58f68;
+
+  font-weight: normal;
+
+  text-shadow:
+    0 0 6px rgba(197, 143, 104, 0.15);
 }
 
+
+/* ==================== 상위 랭커 배경 ==================== */
+
 .leaderboard-table tr.rank-first {
-  background-color: #38332a;
+  background-color: #383125;
 }
 
 .leaderboard-table tr.rank-second {
-  background-color: #303234;
+  background-color: #303236;
 }
 
 .leaderboard-table tr.rank-third {
-  background-color: #38302a;
+  background-color: #382e28;
+}
+
+
+/* ==================== 상위 랭커 좌측 강조 ==================== */
+
+.leaderboard-table tr.rank-first td:first-child {
+  box-shadow: inset 3px 0 0 #d3af6f;
+}
+
+.leaderboard-table tr.rank-second td:first-child {
+  box-shadow: inset 3px 0 0 #aeb5be;
+}
+
+.leaderboard-table tr.rank-third td:first-child {
+  box-shadow: inset 3px 0 0 #ad7954;
+}
+
+
+/* ==================== 상위 랭커 호버 ==================== */
+
+.leaderboard-table tr.rank-first:hover {
+  background-color: #443a2b;
+}
+
+.leaderboard-table tr.rank-second:hover {
+  background-color: #3b3e43;
+}
+
+.leaderboard-table tr.rank-third:hover {
+  background-color: #44362d;
 }
 
 
@@ -121,20 +262,29 @@
 
 .leaderboard-player-info {
   display: flex;
+
   align-items: center;
+
   flex-wrap: wrap;
+
   gap: 8px 16px;
 }
 
 .leaderboard-player-name {
   min-width: 0;
-  font-weight: bold;
+
+  font-family: var(--font-display);
+  font-weight: normal;
+
   overflow-wrap: anywhere;
 }
 
 .leaderboard-player-floor {
-  color: var(--gold);
-  font-weight: bold;
+  color: var(--gold-light);
+
+  font-family: var(--font-display);
+  font-weight: normal;
+
   white-space: nowrap;
 }
 
@@ -143,20 +293,47 @@
 
 .leaderboard-detail-button {
   padding: 7px 12px;
-  background: #35312a;
+
+  background: linear-gradient(
+    to bottom,
+    var(--iron),
+    var(--iron-dark)
+  );
+
   border: 1px solid var(--gold-dark);
+
+  border-radius: 0;
+
   color: var(--gold);
-  font-family: inherit;
+
+  font-family: var(--font-display);
   font-size: 12px;
   font-weight: normal;
+
   white-space: nowrap;
+
   cursor: pointer;
-  transition: background-color 0.15s,
-              border-color 0.15s;
+
+  box-shadow:
+    inset 0 1px 0 var(--iron-light),
+    0 2px 0 var(--border-dark);
+
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
 }
 
-.leaderboard-detail-button:hover {
-  background: #45392a;
+.leaderboard-detail-button:hover:not(:disabled) {
+  background: linear-gradient(
+    to bottom,
+    #40392e,
+    #302a21
+  );
+
+  color: var(--gold-light);
+
   border-color: var(--gold);
 }
 
@@ -165,13 +342,19 @@
 
 #leaderboardStatus {
   margin-top: 12px;
+
   color: var(--muted);
+
+  font-family: var(--font-display);
   font-size: 12px;
 }
 
 #refreshLeaderboard {
   color: var(--gold);
+
   border-color: var(--gold-dark);
+
+  font-family: var(--font-display);
 }
 
 
@@ -179,50 +362,139 @@
 
 .leaderboard-detail-modal {
   box-sizing: border-box;
+
   width: min(560px, calc(100% - 32px));
+
   max-height: 85vh;
+
   margin: auto;
   padding: 24px;
+
   overflow-y: auto;
-  background: var(--input);
-  color: #ddd;
-  border: 1px solid var(--gold-dark);
-  border-radius: 6px;
+
+  background: var(--iron-dark);
+
+  color: var(--text);
+
+  border: 3px double var(--gold-dark);
+  border-radius: 0;
+
+  font-family: var(--font-document);
+
+  font-size: 15px;
+  font-weight: 400;
+
+  line-height: 1.65;
+
+  box-shadow:
+    inset 0 1px 0 var(--iron-light),
+    0 12px 40px rgba(0, 0, 0, 0.7);
 }
+
+
+/* ==================== 상세 보기 폰트 분리 ==================== */
+
+/*
+  리더보드 목록 : 비트비트체
+  상세 보기 전체 : 프리텐다드
+*/
+
+.leaderboard-detail-modal *,
+#leaderboard .leaderboard-detail-modal * {
+  font-family: var(--font-document);
+}
+
+.leaderboard-detail-modal h1,
+.leaderboard-detail-modal h2,
+.leaderboard-detail-modal h3,
+.leaderboard-detail-modal h4 {
+  font-family: var(--font-document);
+
+  font-weight: 600;
+
+  letter-spacing: 0;
+}
+
+.leaderboard-detail-modal button {
+  font-family: var(--font-document);
+
+  font-weight: 500;
+}
+
+
+/* ==================== 팝업 배경 ==================== */
 
 .leaderboard-detail-modal::backdrop {
   background: rgba(0, 0, 0, 0.75);
 }
 
+
+/* ==================== 상세 보기 상단 ==================== */
+
 .leaderboard-detail-head,
 .leaderboard-detail-summary {
   display: flex;
+
   align-items: center;
   justify-content: space-between;
+
   gap: 12px;
 }
 
 .leaderboard-detail-head h2 {
   margin: 0;
-  color: var(--gold);
+
+  color: var(--gold-light);
+
+  font-size: 22px;
+
+  font-weight: 600;
+
   overflow-wrap: anywhere;
 }
 
+
+/* ==================== 상세 보기 닫기 ==================== */
+
 #closeLeaderboardDetail {
+  padding: 6px 10px;
+
   background: transparent;
+
   border: none;
+
   color: var(--muted);
+
   cursor: pointer;
+
+  font-family: var(--font-document);
+  font-size: 16px;
+
+  box-shadow: none;
 }
+
+#closeLeaderboardDetail:hover:not(:disabled) {
+  background-color: var(--iron);
+
+  color: var(--gold-light);
+}
+
+
+/* ==================== 도전 기록 요약 ==================== */
 
 .leaderboard-detail-summary {
   padding: 16px 0;
+
   border-bottom: 1px solid var(--border);
 }
 
 .leaderboard-detail-floor {
-  color: var(--gold);
-  font-size: 22px;
+  color: var(--gold-light);
+
+  font-size: 24px;
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
 }
 
 
@@ -234,14 +506,20 @@
 
 .leaderboard-detail-heading {
   margin: 0 0 12px;
+
   padding-bottom: 8px;
-  color: var(--gold);
+
+  color: var(--gold-light);
+
   border-bottom: 1px solid var(--border);
+
   font-size: 16px;
+  font-weight: 600;
 }
 
 .leaderboard-detail-empty {
   color: var(--muted);
+
   font-size: 13px;
 }
 
@@ -250,26 +528,48 @@
 
 .leaderboard-stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
   gap: 8px;
 }
 
 .leaderboard-stat {
   display: flex;
+
   flex-direction: column;
+
   gap: 6px;
+
+  min-width: 0;
+
   padding: 12px;
-  background: #303030;
+
+  background: var(--iron);
+
   border: 1px solid var(--border);
+  border-left: 2px solid var(--gold-dark);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
 .leaderboard-stat-name {
   color: var(--muted);
+
   font-size: 12px;
+  font-weight: 400;
 }
 
 .leaderboard-stat-value {
+  color: var(--text);
+
   font-size: 18px;
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+
   overflow-wrap: anywhere;
 }
 
@@ -280,32 +580,47 @@
 .leaderboard-passive-list {
   margin: 0;
   padding: 0;
+
   list-style: none;
 }
 
 .leaderboard-item,
 .leaderboard-passive {
   display: flex;
+
   justify-content: space-between;
   align-items: center;
+
   gap: 12px;
+
   padding: 10px 12px;
+
   margin-bottom: 6px;
-  background: #303030;
+
+  background: var(--iron);
+
   border: 1px solid var(--border);
+  border-left: 2px solid var(--gold-dark);
 }
 
 .leaderboard-item-name,
 .leaderboard-passive-name {
   min-width: 0;
+
+  font-size: 14px;
+
   overflow-wrap: anywhere;
 }
 
 .leaderboard-item-count,
 .leaderboard-passive-level {
-  color: var(--gold);
-  font-weight: bold;
+  color: var(--gold-light);
+
+  font-weight: 600;
+
   white-space: nowrap;
+
+  font-variant-numeric: tabular-nums;
 }
 
 
@@ -313,12 +628,22 @@
 
 .leaderboard-item-pride-crown {
   background: linear-gradient(
-    90deg, #45371c, #2b2418
+    90deg,
+    #49391e,
+    #2b2418
   );
+
   border-color: #d4b477;
+
+  border-left: 3px solid #e8c47d;
+
   color: #f0ce82;
-  font-weight: bold;
-  box-shadow: inset 0 0 12px rgba(212, 180, 119, 0.1);
+
+  font-weight: 700;
+
+  box-shadow:
+    inset 0 0 12px rgba(212, 180, 119, 0.1),
+    0 0 8px rgba(212, 180, 119, 0.08);
 }
 
 .leaderboard-item-pride-crown .leaderboard-item-count {
@@ -334,15 +659,33 @@
 
 .leaderboard-delete-button {
   width: 100%;
+
   padding: 12px;
-  background: #3a2424;
+
+  background: linear-gradient(
+    to bottom,
+    #432b2b,
+    #302020
+  );
+
   border: 1px solid #804444;
+
+  border-radius: 0;
+
   color: #df9999;
+
+  font-family: var(--font-document);
+  font-weight: 500;
+
   cursor: pointer;
 }
 
-.leaderboard-delete-button:hover {
+.leaderboard-delete-button:hover:not(:disabled) {
   background: #502b2b;
+
+  color: #ffb9b9;
+
+  border-color: #b86565;
 }
 
 .leaderboard-delete-button[hidden] {
@@ -354,18 +697,25 @@
 
 @media (max-width: 600px) {
 
-  /* 리더보드 탭 */
+  /* ==================== 리더보드 탭 ==================== */
 
   .leaderboard-tabs {
     display: grid;
+
     grid-template-columns: repeat(2, 1fr);
   }
 
-  /* 순위 테이블 */
+  .leaderboard-tab {
+    font-size: 13px;
+  }
+
+
+  /* ==================== 순위 테이블 ==================== */
 
   .leaderboard-table th,
   .leaderboard-table td {
     padding: 12px 8px;
+
     font-size: 13px;
   }
 
@@ -383,27 +733,53 @@
     width: auto;
   }
 
-  /* 도전자 정보 */
+
+  /* ==================== 도전자 정보 ==================== */
 
   .leaderboard-player-info {
     gap: 4px 8px;
   }
 
-  /* 상세 보기 버튼 */
+
+  /* ==================== 상세 보기 버튼 ==================== */
 
   .leaderboard-detail-button {
     padding: 6px 8px;
+
     font-size: 11px;
   }
 
-  /* 상세 보기 팝업 */
+
+  /* ==================== 상세 보기 팝업 ==================== */
 
   .leaderboard-detail-modal {
     padding: 16px;
   }
 
+  .leaderboard-detail-head h2 {
+    font-size: 18px;
+  }
+
   .leaderboard-stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .leaderboard-stat-value {
+    font-size: 16px;
+  }
+
+}
+
+
+/* ==================== 모션 감소 대응 ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .leaderboard-tab,
+  .leaderboard-detail-button,
+  .leaderboard-table tbody tr {
+    transition: none;
   }
 
 }
