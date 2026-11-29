@@ -3273,6 +3273,13 @@ export function renderSaveStatus(message) {
 
 export function renderPanels() {
 
+  const selectingPassive =
+    state.phase === "passiveSetup";
+
+  const shopping =
+    state.phase === "shop";
+
+
   // ==================== 도전 포기 버튼 ====================
 
   if (DOM.abandonRun) {
@@ -3289,29 +3296,103 @@ export function renderPanels() {
       DOM.abandonRun,
       canAbandon
     );
+
   }
+
+
+  // ==================== 클래스 선택 ====================
 
   setVisible(
     DOM.setup,
     state.phase === "setup"
   );
 
+
+  // ==================== 초기 능력치 선택 ====================
+
   setVisible(
     DOM.statPanel,
     state.phase === "rolling"
   );
+
+
+  // ==================== 보상 선택 ====================
 
   setVisible(
     DOM.rewardPanel,
     state.phase === "reward"
   );
 
-  const selectingPassive = state.phase === "passiveSetup";
+
+  // ==================== 성장 및 초기 패시브 선택 ====================
+
   setVisible(
     DOM.progressPanel,
-    state.phase === "shop" || selectingPassive
+    shopping || selectingPassive
   );
-  setVisible(DOM.shopItems, state.phase === "shop");
+
+
+  // ==================== 일반 상점 표시 ====================
+
+  setVisible(
+    getElement("shopSection"),
+    shopping
+  );
+
+  setVisible(
+    DOM.shopItems,
+    shopping
+  );
+
+
+  // ==================== 패널 제목 변경 ====================
+
+  const progressTitle =
+    getElement("progressTitle");
+
+  if (progressTitle) {
+
+    progressTitle.textContent =
+      selectingPassive
+        ? "초기 패시브 선택"
+        : "성장 및 상점";
+
+  }
+
+
+  // ==================== 패시브 제목 변경 ====================
+
+  const passiveTitle =
+    getElement("passiveTitle");
+
+  if (passiveTitle) {
+
+    passiveTitle.textContent =
+      selectingPassive
+        ? "시작 패시브"
+        : "패시브 강화";
+
+  }
+
+
+  // ==================== 패시브 설명 변경 ====================
+
+  const passiveDescription =
+    getElement("passiveDescription");
+
+  if (passiveDescription) {
+
+    passiveDescription.textContent =
+      selectingPassive
+
+        ? "첫 전투 전에 원하는 패시브를 하나 해금하세요."
+
+        : "엘리트 몬스터를 처치하면 패시브 포인트를 1점 획득합니다. 각각의 패시브는 최대 3레벨까지 강화할 수 있습니다.";
+
+  }
+
+
+  // ==================== 게임 종료 ====================
 
   setVisible(
     DOM.gameOver,
@@ -3320,14 +3401,24 @@ export function renderPanels() {
     state.phase === "victory"
   );
 
-  // 기존 다음 층 버튼을 첫 전투 시작 버튼으로 재사용.
-  // game.js에서 passiveSetup 분기를 처리해야 함.
-  DOM.nextFloor.textContent = selectingPassive
-    ? "첫 전투 시작"
-    : nextFloorLabel;
-  DOM.nextFloor.disabled = selectingPassive
-    ? state.passivePoints !== 0
-    : state.phase !== "shop";
+
+  // ==================== 전투 시작 버튼 ====================
+
+  DOM.nextFloor.textContent =
+    selectingPassive
+
+      ? "첫 전투 시작 →"
+
+      : "다음 층 도전 →";
+
+
+  DOM.nextFloor.disabled =
+    selectingPassive
+
+      ? state.passivePoints !== 0
+
+      : !shopping;
+
 }
 
 
