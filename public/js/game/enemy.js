@@ -155,8 +155,8 @@ export const MONSTERS = [
     id: "kingSlime",
     name: "킹슬라임",
     image: "/images/elite01.png",
-    hp: 320,
-    atk: 18,
+    hp: 280,
+    atk: 16,
     spd: 0.45,
     crit: 0.03,
     isElite: true
@@ -177,8 +177,8 @@ export const MONSTERS = [
     id: "deathKnight",
     name: "데스나이트",
     image: "/images/elite03.png",
-    hp: 360,
-    atk: 66,
+    hp: 280,
+    atk: 48,
     spd: 0.96,
     crit: 0.30,
     isElite: true
