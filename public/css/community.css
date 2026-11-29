@@ -1,7 +1,49 @@
+
 /* ==================== 기본 설정 ==================== */
+
+#community {
+  font-family: var(--font-document);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.65;
+
+  border-top: 3px double var(--gold-dark);
+}
 
 #community [hidden] {
   display: none !important;
+}
+
+
+/* ==================== 커뮤니티 서체 통일 ==================== */
+
+#community h1,
+#community h2,
+#community h3,
+#community h4,
+#community button,
+#community input,
+#community textarea,
+#community select {
+  font-family: var(--font-document);
+}
+
+#community h1,
+#community h2,
+#community h3,
+#community h4 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+#community button {
+  font-weight: 500;
+}
+
+#community input,
+#community textarea,
+#community select {
+  font-size: 14px;
 }
 
 
@@ -9,15 +51,22 @@
 
 .community-header {
   display: flex;
+
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
+
   gap: 16px;
   margin-bottom: 20px;
 }
 
 .community-header h2 {
   margin-bottom: 4px;
+
+  color: var(--gold-light);
+
+  font-size: 24px;
+  font-weight: 600;
 }
 
 .community-header p {
@@ -31,27 +80,74 @@
 .community-tabs {
   display: flex;
   flex-wrap: wrap;
+
   gap: 6px;
+
   margin-bottom: 16px;
   padding-bottom: 12px;
+
   border-bottom: 1px solid var(--border);
 }
 
 .community-tabs button {
   padding: 8px 16px;
-  background-color: var(--input);
+
+  background: linear-gradient(
+    to bottom,
+    var(--iron),
+    var(--iron-dark)
+  );
+
   color: var(--muted);
+
+  border: 1px solid var(--border);
+  border-radius: 0;
+
+  font-size: 14px;
+
+  box-shadow:
+    inset 0 1px 0 var(--iron-light),
+    0 2px 0 var(--border-dark);
+}
+
+.community-tabs button:hover:not(:disabled) {
+  background: var(--hover);
+
+  color: var(--gold-light);
+
+  border-color: var(--gold-dark);
 }
 
 .community-tabs button.active {
-  background-color: #38332a;
+  background: linear-gradient(
+    to bottom,
+    #494032,
+    #302a21
+  );
+
   border-color: var(--gold);
-  color: var(--gold);
+
+  color: var(--gold-light);
+
+  font-weight: 600;
+
+  box-shadow:
+    inset 0 -3px 0 var(--gold-dark);
+}
+
+.community-tabs button.active:hover:not(:disabled) {
+  background: #494032;
+
+  color: var(--gold-light);
+  border-color: var(--gold-light);
 }
 
 #openReports {
   margin-bottom: 16px;
+
   color: #e2a5a5;
+
+  border-color: #754747;
 }
 
 
@@ -59,10 +155,13 @@
 
 .community-toolbar {
   display: flex;
+
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
+
   gap: 12px;
+
   margin-bottom: 12px;
 }
 
@@ -73,7 +172,10 @@
 
 #postCount {
   color: var(--muted);
+
   font-size: 13px;
+
+  font-variant-numeric: tabular-nums;
 }
 
 
@@ -81,32 +183,50 @@
 
 .post-list {
   background-color: var(--input);
+
   border: 1px solid var(--border);
 }
 
 .post-list-head,
 .post-list-row {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 120px 50px 110px;
+
+  grid-template-columns:
+    90px minmax(0, 1fr) 120px 50px 110px;
+
   align-items: center;
+
   gap: 12px;
+
   padding: 14px 16px;
 }
 
 .post-list-head {
-  background-color: #383838;
-  color: var(--gold);
+  background: linear-gradient(
+    to bottom,
+    var(--iron-light),
+    var(--iron)
+  );
+
+  color: var(--gold-light);
+
   border-bottom: 1px solid var(--gold-dark);
+
   font-size: 13px;
+  font-weight: 500;
 }
 
 .post-list-row {
   width: 100%;
-  background-color: var(--input);
+
+  background: var(--input);
+
   border: none;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
+
   box-shadow: none;
+
   text-align: left;
 }
 
@@ -115,31 +235,46 @@
 }
 
 .post-list-row:hover:not(:disabled) {
-  background-color: #35332e;
+  background: #302d27;
 }
 
 .post-list-row:active:not(:disabled) {
   transform: none;
+
   box-shadow: none;
 }
 
-.post-title {
+#community .post-title {
   min-width: 0;
+
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
   color: var(--text);
+
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .post-board,
 .post-author,
 .post-date {
   min-width: 0;
+
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
   color: var(--muted);
-  font-size: 12px;
+
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.post-date,
+.post-likes {
+  font-variant-numeric: tabular-nums;
 }
 
 .post-likes,
@@ -149,19 +284,25 @@
 
 .post-likes {
   color: var(--muted);
+
   font-size: 12px;
 }
 
 .post-comment-count {
-  color: var(--gold);
-  font-size: 12px;
   margin-left: 4px;
+
+  color: var(--gold);
+
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .empty-posts,
 #postList > .hint {
   padding: 32px 16px;
+
   text-align: center;
+
   color: var(--muted);
 }
 
@@ -169,19 +310,33 @@
 /* ==================== 관리자 게시글 ==================== */
 
 .post-list-row.admin-post {
-  background-color: #302b21;
-  box-shadow: inset 3px 0 var(--gold-dark);
+  background: #30291f;
+
+  box-shadow:
+    inset 3px 0 var(--gold-dark);
 }
 
-.admin-post .post-title,
+#community .admin-post .post-title,
 .admin-post .post-author,
 .admin-post .post-detail-title,
 .admin-post .post-meta {
-  color: var(--gold);
+  color: var(--gold-light);
+}
+
+#community .admin-post .post-title {
+  font-weight: 600;
 }
 
 .post-list-row.admin-post:hover:not(:disabled) {
-  background-color: #40382a;
+  background: #40382a;
+
+  box-shadow:
+    inset 3px 0 var(--gold);
+}
+
+.post-list-row.admin-post:active:not(:disabled) {
+  box-shadow:
+    inset 3px 0 var(--gold);
 }
 
 
@@ -189,8 +344,10 @@
 
 .community-pagination {
   display: flex;
+
   justify-content: center;
   flex-wrap: wrap;
+
   gap: 6px;
   margin: 16px 0;
 }
@@ -201,14 +358,27 @@
 
 .community-pagination button {
   min-width: 36px;
+
   padding: 7px 10px;
+
+  font-size: 13px;
+
+  font-variant-numeric: tabular-nums;
 }
 
 .community-pagination button.active {
-  background-color: #38332a;
+  background: #383125;
+
   border-color: var(--gold);
-  color: var(--gold);
+
+  color: var(--gold-light);
+
+  font-weight: 600;
+
   opacity: 1;
+
+  box-shadow:
+    inset 0 -2px 0 var(--gold-dark);
 }
 
 
@@ -216,9 +386,12 @@
 
 .community-search {
   display: flex;
+
   align-items: center;
   flex-wrap: wrap;
+
   gap: 8px;
+
   margin-top: 20px;
 }
 
@@ -228,6 +401,7 @@
 
 .community-search input {
   flex: 1;
+
   width: auto;
   min-width: 120px;
 }
@@ -241,46 +415,93 @@
 
 #postDetailContent {
   padding-top: 16px;
+
   border-top: 1px solid var(--border);
 }
 
-.post-detail-title {
+#community .post-detail-title {
   margin: 8px 0;
+
+  color: var(--text);
+
+  font-size: 24px;
+  font-weight: 600;
+
+  line-height: 1.5;
+
   overflow-wrap: anywhere;
+}
+
+#community .admin-post .post-detail-title {
+  color: var(--gold-light);
 }
 
 .post-meta {
   margin-bottom: 20px;
+
   color: var(--muted);
-  font-size: 12px;
+
+  font-size: 13px;
+
+  font-variant-numeric: tabular-nums;
 }
+
+
+/* ==================== 게시글 본문 ==================== */
 
 .post-content {
   min-height: 120px;
-  padding: 18px;
+
+  padding: 20px;
+
   background-color: var(--input);
+
   border: 1px solid var(--border);
+
+  color: var(--text);
+
+  font-size: 16px;
+  font-weight: 400;
+
+  line-height: 1.85;
+
   white-space: pre-wrap;
+
   overflow-wrap: anywhere;
-  line-height: 1.8;
 }
+
+
+/* ==================== 게시글 하단 버튼 ==================== */
 
 .post-actions {
   display: flex;
+
   justify-content: center;
   flex-wrap: wrap;
+
   gap: 8px;
   margin: 20px 0;
 }
 
 .like-btn.active {
-  background-color: #38332a;
+  background: #383125;
+
   border-color: var(--gold);
-  color: var(--gold);
+
+  color: var(--gold-light);
+
+  box-shadow:
+    inset 0 0 8px rgba(186, 150, 87, 0.1);
 }
 
 .report-btn {
   color: #e2a5a5;
+}
+
+.report-btn:hover:not(:disabled) {
+  color: #ffb9b9;
+
+  border-color: #b86565;
 }
 
 
@@ -288,31 +509,41 @@
 
 .post-form {
   display: grid;
+
   gap: 12px;
   margin-top: 16px;
 }
 
 .post-form label {
-  color: var(--gold);
+  color: var(--gold-light);
+
   font-size: 13px;
+  font-weight: 500;
 }
 
 .post-form input,
 .post-form select,
 .post-form textarea {
   width: 100%;
+
   box-sizing: border-box;
 }
 
-.post-form textarea {
+#community .post-form textarea {
   min-height: 300px;
+
   resize: vertical;
-  line-height: 1.8;
+
+  font-size: 16px;
+  line-height: 1.85;
 }
 
 .post-form-actions {
   display: flex;
+
   justify-content: flex-end;
+  flex-wrap: wrap;
+
   gap: 8px;
 }
 
@@ -326,76 +557,119 @@
 .comment-section {
   margin-top: 24px;
   padding-top: 20px;
+
   border-top: 1px solid var(--gold-dark);
 }
 
 .comment-section h3 {
   margin-bottom: 16px;
+
+  color: var(--gold-light);
+
+  font-size: 18px;
+  font-weight: 600;
 }
 
 #commentList > .hint {
   padding: 20px 0;
+
   text-align: center;
 }
 
 .comment-row {
   padding: 14px;
+
   background-color: var(--input);
+
   border: 1px solid var(--border);
+
   margin-bottom: 8px;
 }
 
 .comment-header {
   display: flex;
+
   align-items: center;
   flex-wrap: wrap;
+
   gap: 10px;
+
   margin-bottom: 10px;
 }
 
 .comment-author {
   color: var(--text);
+
+  font-size: 14px;
+  font-weight: 600;
+
   overflow-wrap: anywhere;
 }
 
 .comment-date {
   margin-left: auto;
+
   color: var(--muted);
-  font-size: 11px;
+
+  font-size: 12px;
+
+  font-variant-numeric: tabular-nums;
 }
 
 .comment-header button {
   padding: 4px 8px;
+
   font-size: 11px;
 }
 
 .comment-content {
+  color: var(--text);
+
   white-space: pre-wrap;
+
   overflow-wrap: anywhere;
-  line-height: 1.7;
+
+  line-height: 1.8;
+
   font-size: 14px;
+  font-weight: 400;
 }
+
+
+/* ==================== 관리자 댓글 ==================== */
 
 .admin-comment {
   border-left: 3px solid var(--gold-dark);
-  background-color: #302b21;
+
+  background-color: #30291f;
 }
 
 .admin-comment .comment-author {
-  color: var(--gold);
+  color: var(--gold-light);
 }
+
+
+/* ==================== 댓글 작성 ==================== */
 
 .comment-form {
   display: grid;
+
   gap: 8px;
+
   margin-top: 16px;
 }
 
 .comment-form textarea {
   width: 100%;
+
   box-sizing: border-box;
+
   min-height: 90px;
+
   resize: vertical;
+
+  font-size: 14px;
+  line-height: 1.8;
 }
 
 .comment-form button {
@@ -407,28 +681,44 @@
 
 .report-row {
   padding: 16px;
+
   margin-bottom: 12px;
+
   background-color: var(--input);
+
   border: 1px solid var(--border);
+  border-left: 2px solid var(--gold-dark);
 }
 
 .report-title {
   margin-bottom: 10px;
-  color: var(--gold);
+
+  color: var(--gold-light);
+
+  font-weight: 600;
+
   overflow-wrap: anywhere;
 }
 
 .report-meta {
   color: var(--muted);
+
   font-size: 12px;
+
   line-height: 1.8;
+
   overflow-wrap: anywhere;
 }
 
 .report-status {
   margin-bottom: 8px;
+
   font-size: 13px;
+  font-weight: 500;
 }
+
+
+/* ==================== 신고 처리 상태 ==================== */
 
 .report-status.pending {
   color: #e2a5a5;
@@ -442,21 +732,34 @@
   color: #8fbe92;
 }
 
+
+/* ==================== 신고 사유 ==================== */
+
 .report-reason {
   padding: 12px;
+
   margin: 12px 0;
-  background-color: var(--card);
+
+  background-color: var(--iron);
+
   border: 1px solid var(--border);
+
   white-space: pre-wrap;
+
   overflow-wrap: anywhere;
-  line-height: 1.7;
+
+  font-size: 14px;
+  line-height: 1.8;
 }
 
 .report-actions {
   display: flex;
+
   justify-content: flex-end;
   flex-wrap: wrap;
+
   gap: 8px;
+
   margin-top: 12px;
 }
 
@@ -464,14 +767,22 @@
 /* ==================== 삭제 버튼 ==================== */
 
 .delete-btn {
-  background-color: #492929;
+  background: linear-gradient(
+    to bottom,
+    #492929,
+    #362121
+  );
+
   border-color: #754747;
+
   color: #e2a5a5;
 }
 
 .delete-btn:hover:not(:disabled) {
-  background-color: #633333;
+  background: #633333;
+
   border-color: var(--red);
+
   color: #f0baba;
 }
 
@@ -480,16 +791,22 @@
 
 .post-move-control {
   display: flex;
+
   justify-content: center;
   flex-wrap: wrap;
+
   gap: 8px;
+
   width: 100%;
+
   padding-top: 12px;
+
   border-top: 1px solid var(--border);
 }
 
 .post-move-select {
   width: auto;
+
   min-width: 140px;
   max-width: 100%;
 }
@@ -503,30 +820,51 @@
 
 @media (max-width: 600px) {
 
+  /* ==================== 커뮤니티 헤더 ==================== */
+
+  .community-header h2 {
+    font-size: 21px;
+  }
+
+
+  /* ==================== 게시판 탭 ==================== */
+
   .community-tabs {
     gap: 4px;
   }
 
   .community-tabs button {
     padding: 7px 10px;
+
     font-size: 12px;
   }
+
+
+  /* ==================== 게시글 목록 ==================== */
 
   .post-list-head {
     display: none;
   }
 
   .post-list-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      auto
+      auto;
+
     grid-template-areas:
       "title title title title"
       "board author likes date";
+
     gap: 6px;
+
     padding: 12px 10px;
   }
 
-  .post-title {
+  #community .post-title {
     grid-area: title;
+
     font-size: 14px;
   }
 
@@ -554,25 +892,68 @@
   .post-author,
   .post-date,
   .post-likes {
-    font-size: 10px;
+    font-size: 11px;
   }
+
+
+  /* ==================== 게시글 검색 ==================== */
 
   .community-search select {
     width: 100%;
   }
 
-  .post-content {
-    padding: 12px;
-    font-size: 14px;
+
+  /* ==================== 게시글 상세보기 ==================== */
+
+  #community .post-detail-title {
+    font-size: 20px;
   }
 
-  .post-form textarea {
-    min-height: 240px;
+  .post-content {
+    padding: 12px;
+
+    font-size: 15px;
+
+    line-height: 1.8;
   }
+
+
+  /* ==================== 게시글 작성 ==================== */
+
+  #community .post-form textarea {
+    min-height: 240px;
+
+    font-size: 15px;
+  }
+
+
+  /* ==================== 댓글 및 신고 관리 ==================== */
 
   .comment-row,
   .report-row {
     padding: 12px;
+  }
+
+  .comment-content {
+    font-size: 14px;
+  }
+
+  .comment-date {
+    font-size: 11px;
+  }
+
+}
+
+
+/* ==================== 모션 감소 대응 ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  #community button,
+  #community input,
+  #community textarea,
+  #community select {
+    transition: none;
   }
 
 }
