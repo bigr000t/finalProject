@@ -190,7 +190,7 @@ CREATE TABLE IF NOT EXISTS runs (
     special_items JSON,
     passives JSON,
 
-    UNIQUE KEY uq_runs_user_id (user_id),
+    UNIQUE KEY uq_runs_user_class (user_id, class_name),
 
     KEY idx_runs_class_floor (
         class_name,
