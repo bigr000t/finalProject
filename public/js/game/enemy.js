@@ -62,8 +62,8 @@ export const MONSTERS = [
     name: "독수리",
     image: "/images/enemy05.png",
     hp: 100,
-    atk: 17,
-    spd: 1.60,
+    atk: 14,
+    spd: 1.32,
     crit: 0.05
   },
 
@@ -82,7 +82,7 @@ export const MONSTERS = [
     name: "해골기사",
     image: "/images/enemy07.png",
     hp: 220,
-    atk: 35,
+    atk: 32,
     spd: 0.85,
     crit: 0.05
   },
@@ -122,8 +122,8 @@ export const MONSTERS = [
     name: "그리핀",
     image: "/images/enemy11.png",
     hp: 110,
-    atk: 18,
-    spd: 2.00,
+    atk: 16,
+    spd: 1.48,
     crit: 0.03
   },
 
@@ -146,7 +146,7 @@ export const MONSTERS = [
     image: "/images/elite00.png",
     hp: 120,
     atk: 15,
-    spd: 1.36,
+    spd: 1.28,
     crit: 0.05,
     isElite: true
   },
@@ -167,7 +167,7 @@ export const MONSTERS = [
     name: "본 와이번",
     image: "/images/elite02.png",
     hp: 240,
-    atk: 45,
+    atk: 30,
     spd: 1.00,
     crit: 0.32,
     isElite: true
@@ -178,8 +178,8 @@ export const MONSTERS = [
     name: "데스나이트",
     image: "/images/elite03.png",
     hp: 360,
-    atk: 75,
-    spd: 1.00,
+    atk: 66,
+    spd: 0.96,
     crit: 0.30,
     isElite: true
   },
@@ -192,7 +192,7 @@ export const MONSTERS = [
     name: "와이번",
     image: "/images/boss00.png",
     hp: 280,
-    atk: 55,
+    atk: 45,
     spd: 1.00,
     crit: 0.24,
     isBoss: true
@@ -203,7 +203,7 @@ export const MONSTERS = [
     name: "드래곤",
     image: "/images/boss01.png",
     hp: 450,
-    atk: 90,
+    atk: 70,
     spd: 1.00,
     crit: 0.20,
     isBoss: true
