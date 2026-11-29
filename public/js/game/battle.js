@@ -1,9 +1,11 @@
+
 "use strict";
 
 import {
   state,
   getPlayerStats,
   COMBAT_CONFIG,
+  calculateFlatDamageReduction,
   grantElitePassivePoint
 } from "./state.js";
 
@@ -27,7 +29,7 @@ export const BATTLE_CONFIG = {
   playerAttackInterval: 1000,
   enemyAttackInterval: 1400,
   enemyCritChance: 0.03,
-  tickInterval: 80
+  tickInterval: COMBAT_CONFIG.tickInterval
 };
 
 
@@ -37,19 +39,49 @@ export const EFFECT_CONFIG = {
   attackDuration: 150,
   hitDuration: 180,
   criticalDuration: 250,
-  deathDuration: 500
+  deathDuration: 500,
+
+  // 마력 폭발 전체 연출 시간
+  magicBurstDuration: 100
 };
+
+
+// ==================== 피해량 난수 ====================
+
+// 정수 백분율 단위 균등 난수
+// 최솟값과 최댓값 모두 등장 가능
+
+export function rollDamageMultiplier(
+  min = COMBAT_CONFIG.playerDamageRandomMin,
+  max = COMBAT_CONFIG.playerDamageRandomMax
+) {
+
+  const minPercent = Math.round(min * 100);
+  const maxPercent = Math.round(max * 100);
+
+  const randomPercent =
+    minPercent +
+    Math.floor(
+      Math.random() *
+      (maxPercent - minPercent + 1)
+    );
+
+  return randomPercent / 100;
+
+}
 
 
 // ==================== 피해량 계산 ====================
 
-// 일반 공격: 기본 피해량
-// 치명타: 기본 피해량 * 치명타 배율
+// 기본 공격 피해 × 치명타 배율 × 피해량 난수
+// rawDamage는 최종 연산 이전 소수점 유지
 
 export function calculateDamage(
   baseDamage,
   critChance = 0,
-  critMultiplier = COMBAT_CONFIG.baseCritMultiplier
+  critMultiplier = COMBAT_CONFIG.baseCritMultiplier,
+  randomMin = COMBAT_CONFIG.playerDamageRandomMin,
+  randomMax = COMBAT_CONFIG.playerDamageRandomMax
 ) {
 
   const chance = Math.min(
@@ -59,17 +91,33 @@ export function calculateDamage(
 
   const critical = Math.random() < chance;
 
-  const damage = Math.floor(
-    baseDamage * (
+  const randomMultiplier = rollDamageMultiplier(
+    randomMin,
+    randomMax
+  );
+
+  const rawDamage = Math.max(
+    0,
+
+    baseDamage *
+    (
       critical
         ? critMultiplier
         : 1
-    )
+    ) *
+    randomMultiplier
+  );
+
+  const damage = Math.max(
+    1,
+    Math.floor(rawDamage + 1e-9)
   );
 
   return {
-    damage: Math.max(1, damage),
-    critical
+    damage,
+    rawDamage,
+    critical,
+    randomMultiplier
   };
 
 }
@@ -81,7 +129,20 @@ export function getPlayerAttackInterval() {
 
   const stats = getPlayerStats();
 
-  return BATTLE_CONFIG.playerAttackInterval / stats.spd;
+  if (
+    !stats ||
+    !Number.isFinite(stats.spd) ||
+    stats.spd <= 0
+  ) {
+
+    return BATTLE_CONFIG.playerAttackInterval;
+
+  }
+
+  return (
+    BATTLE_CONFIG.playerAttackInterval /
+    stats.spd
+  );
 
 }
 
@@ -199,9 +260,8 @@ export function applyLifesteal(damage) {
 
 // ==================== 가시 장갑 ====================
 
-// 고정 반사 피해 + 현재 층수 비례 피해
-// 치명타, 흡혈 및 기본 공격 피해 증감 미적용
-// 오만의 왕관 보유 시 효과 무효화
+// 기존 아이템 효과 유지
+// 치명타, 흡혈, 피해량 난수 미적용
 
 export function applyReflection() {
 
@@ -239,8 +299,12 @@ export function applyReflection() {
 
 // ==================== 전사 패시브 : 응징 ====================
 
-// 최대 생명력과 주문력에 비례하는 반격 피해
-// 치명타 및 흡혈 미적용
+// 기본 피해 5 +
+// 최대 생명력 × 5% × 레벨 +
+// 주문력 × 35% × 레벨
+//
+// 실제 피해량은 state.js에서 계산
+// 치명타, 흡혈, 피해량 난수 미적용
 
 export function applyCounterDamage() {
 
@@ -281,9 +345,9 @@ export function applyCounterDamage() {
 
 // ==================== 불사의 증표 ====================
 
+// 기존 아이템 효과 유지
 // 전투 중 사망 시에만 소생
 // 최대 생명력이 0 이하이면 소생 불가
-// 오만의 왕관 보유 시 효과 무효화
 
 export function tryRevive() {
 
@@ -386,7 +450,9 @@ export function tryRevive() {
 // 맹목의 검 : 기본 공격 피해 증가
 // 광전사의 심장 : 저체력 기본 공격 피해 증가
 // 경솔한 칼날 : 기본 공격 피해 감소
-// 모든 기본 공격 피해 증감 효과는 합연산
+//
+// 기존 아이템 피해 증감 효과는 합연산
+// 클래스 기본 공격 피해 증폭은 state.js에서 적용
 
 export function applyDamageBonus(
   damage,
@@ -400,17 +466,12 @@ export function applyDamageBonus(
   }
 
   const damageMultiplier = Math.max(
-
     0,
 
     1 +
-
     stats.damageBonus +
-
     stats.lowHpDamageBonus -
-
     stats.damagePenalty
-
   );
 
   const finalDamage =
@@ -427,7 +488,6 @@ export function applyDamageBonus(
 // ==================== 수호자의 망토 ====================
 
 // 적의 공격마다 독립적인 확률 판정
-// 발동 시 해당 공격의 피해 감소율 +32%p
 
 export function rollGuard(
   stats = getPlayerStats()
@@ -444,14 +504,15 @@ export function rollGuard(
 }
 
 
-// ==================== 받는 피해 감소율 계산 ====================
+// ==================== 받는 비율 피해 감소 계산 ====================
 
-// 클래스 패시브
 // 순결의 방패
 // 수호의 부적
 // 수호자의 망토
-// 모든 피해 감소 효과는 합연산
-// 피해 감소율 상한 없음
+//
+// 기존 아이템 피해 감소 방식 유지
+// 모든 비율 피해 감소 효과는 합연산
+// 고정 피해 감소 효과는 별도로 처리
 
 export function getTotalDamageReduction(
   critical = false,
@@ -506,18 +567,13 @@ export function getTotalDamageReduction(
     : 0;
 
 
-  // ==================== 최종 피해 감소율 ====================
+  // ==================== 최종 비율 피해 감소 ====================
 
   return (
-
     reduction +
-
     fullHpReduction +
-
     criticalReduction +
-
     guardReduction
-
   );
 
 }
@@ -525,8 +581,13 @@ export function getTotalDamageReduction(
 
 // ==================== 받는 피해 감소 ====================
 
-// 피해 감소율이 100% 이상이면 피해 무효화
-// 최종 피해량은 음수가 될 수 없음
+// 적용 순서
+//
+// 1. 치명타 및 피해량 난수가 적용된 피해
+// 2. 불굴의 의지 및 광전사의 투지 고정 피해 감소
+// 3. 특수 아이템 비율 피해 감소
+// 4. 소수점 이하 버림
+// 5. 최종 피해량 최소 0 제한
 
 export function applyDamageReduction(
   damage,
@@ -535,6 +596,31 @@ export function applyDamageReduction(
   stats = getPlayerStats()
 ) {
 
+  if (
+    !Number.isFinite(damage) ||
+    damage <= 0
+  ) {
+
+    return 0;
+
+  }
+
+
+  // ==================== 고정 피해 감소 ====================
+
+  const flatReduction = calculateFlatDamageReduction(
+    damage,
+    stats
+  );
+
+  const damageAfterFlat = Math.max(
+    0,
+    damage - flatReduction
+  );
+
+
+  // ==================== 비율 피해 감소 ====================
+
   const totalReduction = getTotalDamageReduction(
     critical,
     guarded,
@@ -542,7 +628,11 @@ export function applyDamageReduction(
   );
 
   const finalDamage =
-    damage * (1 - totalReduction);
+    damageAfterFlat *
+    Math.max(0, 1 - totalReduction);
+
+
+  // ==================== 최종 피해량 ====================
 
   return Math.max(
     0,
@@ -552,38 +642,33 @@ export function applyDamageReduction(
 }
 
 
-// ==================== 전사 패시브 : 최후의 일격 ====================
+// ==================== 기존 패시브 추가 피해 호환 ====================
 
-// 저체력 시 공격력 비례 추가 피해
-// 치명타, 흡혈 및 아이템 피해 증감 미적용
+// 최후의 일격이 치명타 강화 패시브로 변경됨.
+// 기존 외부 모듈 import 호환을 위해 함수 유지.
 
 export function calculatePassiveExtraDamage(
   stats = getPlayerStats()
 ) {
 
-  if (!stats) {
-
-    return 0;
-
-  }
-
-  return Math.max(
-    0,
-    Math.floor(
-      stats.attackExtraDamage
-    )
-  );
+  return 0;
 
 }
 
 
 // ==================== 마법사 패시브 : 마력 폭발 ====================
 
-// 타격당 주문력 10%의 추가 피해
-// 레벨별 추가 타격 횟수 : 1 / 3 / 6회
-// 치명타, 흡혈 및 아이템 피해 증감 미적용
+// 타격당 기본 피해 2 + 주문력의 24%
+// 레벨별 추가 타격 횟수 : 2 / 4 / 6회
+//
+// 치명타, 흡혈, 기본 공격 피해 증감,
+// 피해량 난수 미적용
+//
+// 모든 타격은 즉시 처리하며 연출만 별도로 수행
 
-export function applyMagicBurst(stats = getPlayerStats()) {
+export function applyMagicBurst(
+  stats = getPlayerStats()
+) {
 
   const hits = [];
 
@@ -650,7 +735,7 @@ export function applyMagicBurst(stats = getPlayerStats()) {
       beforeHp - state.enemy.currentHp;
 
 
-    // ==================== 개별 타격 결과 기록 ====================
+    // ==================== 개별 타격 결과 ====================
 
     hits.push({
 
@@ -673,6 +758,10 @@ export function applyMagicBurst(stats = getPlayerStats()) {
 
 // ==================== 도적 패시브 : 연격 ====================
 
+// 최초 해금 확률 3%
+// 레벨당 추가 발동 확률 10%p
+// 최종 13 / 23 / 33%
+
 export function canExtraAttack() {
 
   if (
@@ -689,7 +778,7 @@ export function canExtraAttack() {
 
   const stats = getPlayerStats();
 
-  if (stats.extraAttackChance <= 0) {
+  if (!stats || stats.extraAttackChance <= 0) {
 
     return false;
 
@@ -719,23 +808,36 @@ export function playerAttack(isExtraAttack = false) {
 
   // ==================== 최종 능력치 조회 ====================
 
-  // 사냥하는 말벌의 조건부 치명타 확률
-  // 정밀한 말벌의 치명타 피해량
-  // 오만의 왕관 배율
-  // 모두 현재 능력치 계산에 반영
-
   const stats = getPlayerStats();
+
+  if (!stats) {
+
+    return null;
+
+  }
 
 
   // ==================== 기본 공격 계산 ====================
 
-  // 전사 및 도적 : 공격력 100%
-  // 마법사 : 공격력 40% + 주문력 50%
+  // 전사 : ATK 100%
+  // 도적 : ATK 60%
+  // 마법사 : ATK 40% + AP 20%
+  //
+  // 전투 숙련, 광전사의 투지 등은
+  // state.js에서 기본 공격 피해량에 반영
 
   const result = calculateDamage(
+
     stats.basicAttackDamage,
+
     stats.crit,
-    stats.critMultiplier
+
+    stats.critMultiplier,
+
+    COMBAT_CONFIG.playerDamageRandomMin,
+
+    COMBAT_CONFIG.playerDamageRandomMax
+
   );
 
 
@@ -743,8 +845,11 @@ export function playerAttack(isExtraAttack = false) {
 
   const originalDamage = result.damage;
 
+  // 중간 절삭을 방지하기 위해
+  // 소수점이 유지된 피해량 사용
+
   result.damage = applyDamageBonus(
-    originalDamage,
+    result.rawDamage,
     stats
   );
 
@@ -773,34 +878,10 @@ export function playerAttack(isExtraAttack = false) {
 
   let magicBurstHits = [];
 
-  let lastStrikeDamage = 0;
+  // 기존 이벤트 호환용
+  // 최후의 일격 추가 피해는 삭제
 
-
-  // ==================== 전사 : 최후의 일격 ====================
-
-  if (
-    state.classKey === "warrior" &&
-    stats.attackExtraDamage > 0 &&
-    state.enemy.currentHp > 0
-  ) {
-
-    const extraDamage =
-      calculatePassiveExtraDamage(stats);
-
-    const beforeExtraHp =
-      state.enemy.currentHp;
-
-    state.enemy.currentHp = Math.max(
-      0,
-      state.enemy.currentHp - extraDamage
-    );
-
-    lastStrikeDamage =
-      beforeExtraHp - state.enemy.currentHp;
-
-    passiveExtraDamage += lastStrikeDamage;
-
-  }
+  const lastStrikeDamage = 0;
 
 
   // ==================== 마법사 : 마력 폭발 ====================
@@ -828,7 +909,7 @@ export function playerAttack(isExtraAttack = false) {
   // ==================== 흡혈 효과 ====================
 
   // 기본 공격으로 입힌 실제 피해만 적용
-  // 최후의 일격과 마력 폭발 피해는 제외
+  // 마력 폭발 피해는 제외
 
   const healed = applyLifesteal(
     actualDamage
@@ -853,10 +934,22 @@ export function playerAttack(isExtraAttack = false) {
 
     critical: result.critical,
 
+    // 이번 공격의 피해량 난수
+
+    randomMultiplier: result.randomMultiplier,
+
     // 사냥하는 말벌 적용 여부
 
     huntingBonusActive:
       stats.lowEnemyHpCritBonus > 0,
+
+    // 조건부 패시브 발동 여부
+
+    berserkActive:
+      stats.isBerserk,
+
+    lastStrikeActive:
+      stats.isLastStrike,
 
     passiveExtraDamage,
 
@@ -866,7 +959,8 @@ export function playerAttack(isExtraAttack = false) {
 
     lastStrikeDamage,
 
-    totalDamage: actualDamage + passiveExtraDamage,
+    totalDamage:
+      actualDamage + passiveExtraDamage,
 
     isExtraAttack,
 
@@ -905,18 +999,32 @@ export function enemyAttack() {
 
   // ==================== 피격 전 능력치 조회 ====================
 
-  // 순결의 방패와 저체력 피해 감소는
-  // 해당 공격을 받기 직전 상태를 기준으로 판정
+  // 순결의 방패와 광전사의 투지는
+  // 공격을 받기 직전 생명력 기준으로 판정
 
   const stats = getPlayerStats();
+
+  if (!stats) {
+
+    return null;
+
+  }
 
 
   // ==================== 몬스터 공격 피해 계산 ====================
 
   const result = calculateDamage(
+
     state.enemy.atk,
+
     getEnemyCritChance(),
-    COMBAT_CONFIG.baseCritMultiplier
+
+    COMBAT_CONFIG.baseCritMultiplier,
+
+    COMBAT_CONFIG.enemyDamageRandomMin,
+
+    COMBAT_CONFIG.enemyDamageRandomMax
+
   );
 
 
@@ -925,9 +1033,29 @@ export function enemyAttack() {
   const guarded = rollGuard(stats);
 
 
-  // ==================== 피해 감소 효과 ====================
+  // ==================== 피해 감소 전 피해량 ====================
 
   const originalDamage = result.damage;
+
+  // 기존 기본 공격 최소 피해량 1 유지
+  // 실제 피해 감소 이전에는 소수점 유지
+
+  const rawDamage = Math.max(
+    1,
+    result.rawDamage
+  );
+
+
+  // ==================== 고정 피해 감소 ====================
+
+  const flatDamageReduction =
+    calculateFlatDamageReduction(
+      rawDamage,
+      stats
+    );
+
+
+  // ==================== 비율 피해 감소 ====================
 
   const totalReduction = getTotalDamageReduction(
     result.critical,
@@ -935,39 +1063,48 @@ export function enemyAttack() {
     stats
   );
 
+
+  // ==================== 최종 피해량 ====================
+
   const finalDamage = applyDamageReduction(
-    originalDamage,
+
+    rawDamage,
+
     result.critical,
+
     guarded,
+
     stats
+
   );
 
-  const reducedDamage =
-    originalDamage - finalDamage;
+  const reducedDamage = Math.max(
+    0,
+    originalDamage - finalDamage
+  );
 
 
   // ==================== 수호자의 망토 실제 기여량 ====================
 
-  // 망토가 없었을 경우의 피해량과 비교
-  // 이미 피해를 완전히 무효화했다면 기여량은 0
-
   const damageWithoutGuard = guarded
 
     ? applyDamageReduction(
-        originalDamage,
+
+        rawDamage,
+
         result.critical,
+
         false,
+
         stats
+
       )
 
     : finalDamage;
 
   const guardReducedDamage = Math.max(
-
     0,
-
     damageWithoutGuard - finalDamage
-
   );
 
 
@@ -987,6 +1124,7 @@ export function enemyAttack() {
   // ==================== 가시 장갑 ====================
 
   // 피해량이 0이어도 피격으로 판정
+  // 기존 반사 효과 유지
 
   const reflected = applyReflection();
 
@@ -999,7 +1137,9 @@ export function enemyAttack() {
   // ==================== 불사의 증표 ====================
 
   const reviveEvent = state.player.hp === 0
+
     ? tryRevive()
+
     : null;
 
 
@@ -1021,6 +1161,14 @@ export function enemyAttack() {
 
     critical: result.critical,
 
+    // 이번 공격의 피해량 난수
+
+    randomMultiplier: result.randomMultiplier,
+
+    // 고정 피해 감소량
+
+    flatDamageReduction,
+
     // 수호자의 망토
 
     guarded,
@@ -1028,11 +1176,14 @@ export function enemyAttack() {
     guardReducedDamage,
 
     guardDamageReduction:
+
       guarded
+
         ? stats.guardDamageReduction
+
         : 0,
 
-    // 최종 피해 감소율
+    // 기존 비율 피해 감소율
 
     totalReduction,
 
@@ -1117,7 +1268,9 @@ export function winBattle() {
   // ==================== 엘리트 패시브 포인트 ====================
 
   const passivePointsGranted = state.enemy.isElite
+
     ? grantElitePassivePoint(state)
+
     : 0;
 
 
@@ -1138,8 +1291,10 @@ export function winBattle() {
   // ==================== 클리어 메시지 ====================
 
   let message = bonusGold > 0
+
     ? `${state.floor}층 클리어! ` +
       `(+${gold}G, 금사의 반지 +${bonusGold}G)`
+
     : `${state.floor}층 클리어! (+${gold}G)`;
 
   if (passivePointsGranted > 0) {
@@ -1219,7 +1374,8 @@ export function loseBattle() {
       duration: EFFECT_CONFIG.deathDuration
     },
 
-    message: `${state.floor}층에서 쓰러졌습니다.`
+    message:
+      `${state.floor}층에서 쓰러졌습니다.`
 
   };
 
@@ -1314,7 +1470,8 @@ function appendPlayerAttackEvents(events, result) {
       amount: result.bonusDamage,
 
       message:
-        `피해 증가 효과: ${result.bonusDamage} 추가 피해`
+        `피해 증가 효과: ` +
+        `${result.bonusDamage} 추가 피해`
 
     });
 
@@ -1338,7 +1495,8 @@ function appendPlayerAttackEvents(events, result) {
       amount,
 
       message:
-        `기본 공격 피해 감소: ${amount} 피해 감소`
+        `기본 공격 피해 감소: ` +
+        `${amount} 피해 감소`
 
     });
 
@@ -1347,9 +1505,19 @@ function appendPlayerAttackEvents(events, result) {
 
   // ==================== 마법사 : 마력 폭발 ====================
 
-  // 타격마다 별도의 이벤트 생성
+  // 전체 연출 시간 100ms
+  // 타격별 시간은 실제 타격 횟수에 따라 분배
+  // 실제 연출은 render.js에서 처리
 
-  for (const hit of result.magicBurstHits ?? []) {
+  const hits = result.magicBurstHits ?? [];
+
+  const hitDuration = hits.length > 0
+
+    ? EFFECT_CONFIG.magicBurstDuration / hits.length
+
+    : 0;
+
+  for (const hit of hits) {
 
     events.push({
 
@@ -1361,7 +1529,12 @@ function appendPlayerAttackEvents(events, result) {
 
       hit: hit.hit,
 
-      hitCount: result.magicBurstHits.length,
+      hitCount: hits.length,
+
+      duration: hitDuration,
+
+      totalDuration:
+        EFFECT_CONFIG.magicBurstDuration,
 
       remainingHp: hit.remainingHp,
 
@@ -1370,26 +1543,6 @@ function appendPlayerAttackEvents(events, result) {
       message:
         `마력 폭발 (${hit.hit}타): ` +
         `${hit.damage} 추가 피해`
-
-    });
-
-  }
-
-
-  // ==================== 전사 : 최후의 일격 ====================
-
-  if (result.lastStrikeDamage > 0) {
-
-    events.push({
-
-      type: "lastStrike",
-
-      target: "enemy",
-
-      damage: result.lastStrikeDamage,
-
-      message:
-        `최후의 일격: ${result.lastStrikeDamage} 추가 피해`
 
     });
 
@@ -1476,6 +1629,9 @@ function appendEnemyAttackEvents(events, result) {
 
   // ==================== 피해 감소 ====================
 
+  // 기존 전투 로그 형식 유지
+  // 고정 및 비율 피해 감소량을 함께 제공
+
   if (result.reducedDamage > 0) {
 
     events.push({
@@ -1486,8 +1642,11 @@ function appendEnemyAttackEvents(events, result) {
 
       amount: result.reducedDamage,
 
+      flatAmount: result.flatDamageReduction,
+
       message:
-        `피해 감소 효과: ${result.reducedDamage} 피해 감소`
+        `피해 감소 효과: ` +
+        `${result.reducedDamage} 피해 감소`
 
     });
 
@@ -1525,7 +1684,8 @@ function appendEnemyAttackEvents(events, result) {
       damage: result.reflected,
 
       message:
-        `가시 장갑: ${result.reflected} 반사 피해`
+        `가시 장갑: ` +
+        `${result.reflected} 반사 피해`
 
     });
 
@@ -1567,7 +1727,9 @@ function appendEnemyAttackEvents(events, result) {
 
 // ==================== 전투 1회 판정 ====================
 
-export function battleTick(now = performance.now()) {
+export function battleTick(
+  now = performance.now()
+) {
 
   const events = [];
 
@@ -1599,7 +1761,10 @@ export function battleTick(now = performance.now()) {
     now - state.lastPlayerAttack >= playerInterval
   ) {
 
-    state.lastPlayerAttack = now;
+    // 초과 경과 시간을 버리지 않고 이월
+    // 기존 now 대입 방식으로 인한 공속 손실 방지
+
+    state.lastPlayerAttack += playerInterval;
 
     const result = playerAttack();
 
@@ -1631,8 +1796,8 @@ export function battleTick(now = performance.now()) {
 
 
       // 추가 공격은 연격을 다시 발동시키지 않음
+      // 별도의 피해량 난수 및 치명타 판정
       // 적의 현재 생명력을 기준으로 능력치 재계산
-      // 사냥하는 말벌 조건 재판정
 
       const extraResult = playerAttack(true);
 
@@ -1660,7 +1825,9 @@ export function battleTick(now = performance.now()) {
     now - state.lastEnemyAttack >= enemyInterval
   ) {
 
-    state.lastEnemyAttack = now;
+    // 몬스터도 동일하게 초과 경과 시간 이월
+
+    state.lastEnemyAttack += enemyInterval;
 
     const result = enemyAttack();
 
@@ -1684,7 +1851,9 @@ export function battleTick(now = performance.now()) {
 
 // ==================== 전투 시작 및 재개 ====================
 
-export function startBattle(onEvents = () => {}) {
+export function startBattle(
+  onEvents = () => {}
+) {
 
   if (
     state.phase !== "combat" ||
