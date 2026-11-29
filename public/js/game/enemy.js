@@ -44,7 +44,7 @@ export const MONSTERS = [
     hp: 70,
     atk: 13,
     spd: 0.85,
-    crit: 0.20
+    crit: 0.10
   },
 
   {
@@ -63,7 +63,7 @@ export const MONSTERS = [
     image: "/images/enemy05.png",
     hp: 100,
     atk: 14,
-    spd: 1.32,
+    spd: 1.30,
     crit: 0.05
   },
 
@@ -72,7 +72,7 @@ export const MONSTERS = [
     name: "유령",
     image: "/images/enemy06.png",
     hp: 110,
-    atk: 20,
+    atk: 18,
     spd: 0.90,
     crit: 0.16
   },
@@ -102,8 +102,8 @@ export const MONSTERS = [
     name: "해골석궁병",
     image: "/images/enemy09.png",
     hp: 110,
-    atk: 35,
-    spd: 0.55,
+    atk: 30,
+    spd: 0.75,
     crit: 0.24
   },
 
@@ -112,7 +112,7 @@ export const MONSTERS = [
     name: "가고일",
     image: "/images/enemy10.png",
     hp: 320,
-    atk: 20,
+    atk: 16,
     spd: 0.60,
     crit: 0.03
   },
@@ -123,7 +123,7 @@ export const MONSTERS = [
     image: "/images/enemy11.png",
     hp: 110,
     atk: 16,
-    spd: 1.48,
+    spd: 1.40,
     crit: 0.03
   },
 
@@ -133,7 +133,7 @@ export const MONSTERS = [
     image: "/images/enemy12.png",
     hp: 150,
     atk: 24,
-    spd: 1.25,
+    spd: 1.20,
     crit: 0.32
   },
 
