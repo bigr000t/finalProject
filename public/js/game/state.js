@@ -2690,7 +2690,7 @@ export function isValidSave(data) {
 
     enemy.spd <= 0 ||
 
-    enemy.spd > 3
+    enemy.spd > 5
 
   ) {
 
@@ -2707,7 +2707,7 @@ export function isValidSave(data) {
 
     enemy.crit < 0 ||
 
-    enemy.crit > 0.5
+    enemy.crit > 0.8
 
   ) {
 
