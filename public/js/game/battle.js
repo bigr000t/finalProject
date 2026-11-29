@@ -177,7 +177,7 @@ export function getEnemyCritChance() {
   }
 
   return Math.min(
-    0.5,
+    0.8,
     Math.max(0, crit)
   );
 
