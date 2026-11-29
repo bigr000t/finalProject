@@ -1,26 +1,137 @@
-/* ==================== 공통 색상 ==================== */
+
+/* ==================== 웹폰트 불러오기 ==================== */
+
+@import url("https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css");
+
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css");
+
+
+@font-face {
+
+  font-family: "DNFBitBitv2";
+
+  src: url("https://cdn.df.nexon.com/img/common/font/DNFBitBitv2.otf")
+    format("opentype");
+
+  font-style: normal;
+
+  font-weight: 400;
+
+  font-display: swap;
+
+}
+
+
+/* ==================== 공통 디자인 설정 ==================== */
 
 :root {
 
-  --bg: #202020;
-  --card: #303030;
-  --input: #252525;
-  --hover: #404040;
+  /* ==================== 폰트 ==================== */
 
-  --border: #505050;
-  --border-dark: #171717;
+  --font-display:
+    "DNFBitBitv2",
+    "Malgun Gothic",
+    sans-serif;
 
-  --text: #e4dfd3;
-  --muted: #a5a29c;
+  --font-game:
+    "Galmuri11",
+    "Malgun Gothic",
+    sans-serif;
 
-  --gold: #c4a46b;
-  --gold-light: #e0c38c;
-  --gold-dark: #806a45;
+  --font-document:
+    "Pretendard",
+    "Malgun Gothic",
+    sans-serif;
+
+
+  /* ==================== 흑철 ==================== */
+
+  --iron-black: #141416;
+
+  --iron-dark: #202024;
+
+  --iron: #2c2c31;
+
+  --iron-light: #424248;
+
+
+  /* ==================== 황철 ==================== */
+
+  --brass-dark: #76552c;
+
+  --brass: #ba9657;
+
+  --brass-light: #d3af6f;
+
+  --brass-bright: #e8c47d;
+
+
+  /* ==================== 공통 색상 ==================== */
+
+  --bg: #141416;
+
+  --card: rgba(32, 32, 36, 0.94);
+
+  --input: #1b1b1e;
+
+  --hover: #39393e;
+
+  --border: #49443b;
+
+  --border-dark: #111113;
+
+
+  /* ==================== 문자 색상 ==================== */
+
+  --text: #e8dfcc;
+
+  --muted: #b8b2a8;
+
+
+  /* ==================== 기존 황금색 변수 유지 ==================== */
+
+  --gold: var(--brass);
+
+  --gold-light: var(--brass-bright);
+
+  --gold-dark: var(--brass-dark);
+
+
+  /* ==================== 상태 색상 ==================== */
 
   --green: #86ad8b;
+
   --red: #c97878;
 
-  --shadow: rgba(0, 0, 0, 0.4);
+  --shadow: rgba(0, 0, 0, 0.55);
+
+
+  /* ==================== 웹 전체 배경 ==================== */
+
+  --world-background:
+    url("/images/background00.png");
+
+  --world-darkness: 0.72;
+
+
+  /* ==================== 제목 연출 ==================== */
+
+  --title-edge: #695838;
+
+  --title-center: #e8c47d;
+
+  --title-gradient-range: 35%;
+
+  --title-shadow-distance: 4px;
+
+  --title-shadow-blur: 5px;
+
+
+  /* ==================== 버튼 장식 ==================== */
+
+  --rivet-size: 14px;
+
+  --rivet-offset: 18px;
 
 }
 
@@ -36,6 +147,7 @@
 html {
 
   scroll-behavior: smooth;
+
   color-scheme: dark;
 
 }
@@ -44,14 +156,15 @@ body {
 
   margin: 0;
 
+  min-height: 100vh;
+
+  isolation: isolate;
+
   background-color: var(--bg);
 
   color: var(--text);
 
-  font-family:
-    "Noto Sans KR",
-    "Malgun Gothic",
-    sans-serif;
+  font-family: var(--font-game);
 
   font-size: 15px;
 
@@ -59,20 +172,62 @@ body {
 
 }
 
+
+/* ==================== 웹 전체 배경 ==================== */
+
+body::before {
+
+  content: "";
+
+  position: fixed;
+
+  inset: 0;
+
+  z-index: -1;
+
+  pointer-events: none;
+
+
+  background-image:
+
+    linear-gradient(
+
+      rgba(0, 0, 0, var(--world-darkness)),
+
+      rgba(0, 0, 0, var(--world-darkness))
+
+    ),
+
+    var(--world-background);
+
+
+  background-position: center;
+
+  background-repeat: no-repeat;
+
+  background-size: cover;
+
+  image-rendering: pixelated;
+
+}
+
+
+/* ==================== 공통 제목 ==================== */
+
 h1,
 h2,
-h3 {
+h3,
+h4 {
 
-  font-family:
-    "Noto Serif KR",
-    "Batang",
-    serif;
+  font-family: var(--font-display);
 
-  color: var(--gold);
+  font-weight: normal;
+
+  color: var(--gold-light);
 
   margin-top: 0;
 
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
 
 }
 
@@ -119,11 +274,31 @@ a:hover {
 
 .site-header {
 
-  background-color: #181818;
+  background:
+
+    linear-gradient(
+
+      to bottom,
+
+      #303035 0%,
+
+      #242428 18%,
+
+      #18181b 75%,
+
+      #141416 100%
+
+    );
+
 
   border-bottom: 3px double var(--gold-dark);
 
-  box-shadow: 0 4px 12px var(--shadow);
+
+  box-shadow:
+
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+
+    0 5px 16px var(--shadow);
 
 }
 
@@ -145,19 +320,87 @@ a:hover {
 
 }
 
+
+/* ==================== 게임 타이틀 ==================== */
+
 .site-title h1 {
+
+  display: inline-block;
 
   margin: 0;
 
-  font-size: 30px;
+  font-family: var(--font-display);
 
-  letter-spacing: 3px;
+  font-size: 36px;
+
+  font-weight: normal;
+
+  line-height: 1.2;
+
+  letter-spacing: 2px;
+
+  color: var(--title-center);
+
+
+  filter: drop-shadow(
+
+    0
+
+    var(--title-shadow-distance)
+
+    var(--title-shadow-blur)
+
+    rgba(0, 0, 0, 0.9)
+
+  );
 
 }
 
+
+/* ==================== 제목 좌우 그라데이션 ==================== */
+
+@supports (background-clip: text) or
+          (-webkit-background-clip: text) {
+
+  .site-title h1 {
+
+    background-image:
+
+      linear-gradient(
+
+        to right,
+
+        var(--title-edge) 0%,
+
+        var(--title-center)
+          var(--title-gradient-range),
+
+        var(--title-center)
+          calc(100% - var(--title-gradient-range)),
+
+        var(--title-edge) 100%
+
+      );
+
+
+    background-clip: text;
+
+    -webkit-background-clip: text;
+
+    color: transparent;
+
+    -webkit-text-fill-color: transparent;
+
+  }
+
+}
+
+
 .site-title p {
 
-  margin: 4px 0 0;
+  margin: 6px 0 0;
+
+  font-family: var(--font-game);
 
   font-size: 12px;
 
@@ -186,11 +429,22 @@ a:hover {
 
   padding: 8px 4px;
 
+  font-family: var(--font-display);
+
+  font-size: 16px;
+
   color: var(--muted);
 
   border-bottom: 1px solid transparent;
 
-  transition: 0.2s;
+
+  transition:
+
+    color 0.2s,
+
+    border-color 0.2s,
+
+    filter 0.2s;
 
 }
 
@@ -199,6 +453,12 @@ a:hover {
   color: var(--gold-light);
 
   border-bottom-color: var(--gold);
+
+  filter: drop-shadow(
+
+    0 0 5px rgba(232, 196, 125, 0.25)
+
+  );
 
 }
 
@@ -234,9 +494,14 @@ main > section {
 
   border-top: 2px solid var(--gold-dark);
 
-  border-radius: 3px;
+  border-radius: 0;
 
-  box-shadow: 0 4px 10px var(--shadow);
+
+  box-shadow:
+
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+
+    0 5px 18px var(--shadow);
 
 }
 
@@ -289,48 +554,100 @@ main > section {
 
 button {
 
+  position: relative;
+
   padding: 10px 18px;
 
-  background-color: #383838;
+
+  background-color: var(--iron);
+
+  background-image:
+
+    linear-gradient(
+
+      to bottom,
+
+      rgba(255, 255, 255, 0.05) 0%,
+
+      transparent 25%,
+
+      transparent 75%,
+
+      rgba(0, 0, 0, 0.2) 100%
+
+    );
+
 
   color: var(--text);
 
-  border: 1px solid #666666;
+  border: 1px solid var(--gold-dark);
 
-  border-radius: 2px;
+  border-radius: 0;
 
-  font-family: inherit;
+
+  font-family: var(--font-display);
+
+  font-weight: normal;
 
   font-size: 14px;
 
   cursor: pointer;
 
-  box-shadow: 0 3px 0 var(--border-dark);
+
+  box-shadow:
+
+    inset 0 1px 0 var(--iron-light),
+
+    inset 0 -2px 0 var(--iron-black),
+
+    0 3px 0 var(--border-dark);
+
 
   transition:
+
     background-color 0.15s,
+
     border-color 0.15s,
+
+    color 0.15s,
+
+    filter 0.15s,
+
     transform 0.1s;
 
 }
+
+
+/* ==================== 버튼 호버 ==================== */
 
 button:hover:not(:disabled) {
 
   background-color: var(--hover);
 
-  border-color: var(--gold);
+  border-color: var(--gold-light);
 
   color: var(--gold-light);
 
 }
 
+
+/* ==================== 버튼 클릭 ==================== */
+
 button:active:not(:disabled) {
 
   transform: translateY(2px);
 
-  box-shadow: 0 1px 0 var(--border-dark);
+
+  box-shadow:
+
+    inset 0 1px 0 var(--iron-light),
+
+    0 1px 0 var(--border-dark);
 
 }
+
+
+/* ==================== 비활성화 버튼 ==================== */
 
 button:disabled {
 
@@ -342,25 +659,236 @@ button:disabled {
 
 }
 
+
+/* ==================== 주요 버튼 : C+D ==================== */
+
 button.primary {
 
-  background-color: var(--gold);
+  min-height: 46px;
 
-  color: #202020;
+  min-width: 140px;
 
-  border-color: var(--gold-light);
+  padding: 12px 42px;
 
-  font-weight: bold;
+  border: 4px solid transparent;
+
+  border-radius: 0;
+
+  color: #e8d6ae;
+
+  font-weight: normal;
+
+
+  /* 흑철 내부와 황철 테두리 */
+
+  background:
+
+    linear-gradient(
+
+      to bottom,
+
+      #424248 0px,
+
+      #424248 4px,
+
+      #2c2c31 4px,
+
+      #2c2c31 calc(100% - 4px),
+
+      #111113 calc(100% - 4px),
+
+      #111113 100%
+
+    ) padding-box,
+
+
+    linear-gradient(
+
+      135deg,
+
+      #d3af6f 0%,
+
+      #ba9657 40%,
+
+      #76552c 85%
+
+    ) border-box;
+
+
+  /* 계단형 도트 실루엣 */
+
+  clip-path: polygon(
+
+    16px 0,
+
+    calc(100% - 16px) 0,
+
+    calc(100% - 16px) 5px,
+
+    calc(100% - 8px) 5px,
+
+    calc(100% - 8px) 10px,
+
+    100% 10px,
+
+    100% calc(100% - 10px),
+
+    calc(100% - 8px) calc(100% - 10px),
+
+    calc(100% - 8px) calc(100% - 5px),
+
+    calc(100% - 16px) calc(100% - 5px),
+
+    calc(100% - 16px) 100%,
+
+    16px 100%,
+
+    16px calc(100% - 5px),
+
+    8px calc(100% - 5px),
+
+    8px calc(100% - 10px),
+
+    0 calc(100% - 10px),
+
+    0 10px,
+
+    8px 10px,
+
+    8px 5px,
+
+    16px 5px
+
+  );
 
 }
+
+
+/* ==================== 황철 리벳 ==================== */
+
+button.primary::before,
+button.primary::after {
+
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+
+  width: var(--rivet-size);
+
+  height: var(--rivet-size);
+
+  transform: translateY(-50%);
+
+  pointer-events: none;
+
+
+  background:
+
+    radial-gradient(
+
+      circle at 35% 30%,
+
+      #f1dba9 0%,
+
+      #e5c78c 18%,
+
+      #ba9657 38%,
+
+      #ba9657 58%,
+
+      #6d4d26 60%,
+
+      #6d4d26 100%
+
+    );
+
+
+  clip-path: polygon(
+
+    35% 0,
+
+    65% 0,
+
+    65% 15%,
+
+    85% 15%,
+
+    85% 35%,
+
+    100% 35%,
+
+    100% 65%,
+
+    85% 65%,
+
+    85% 85%,
+
+    65% 85%,
+
+    65% 100%,
+
+    35% 100%,
+
+    35% 85%,
+
+    15% 85%,
+
+    15% 65%,
+
+    0 65%,
+
+    0 35%,
+
+    15% 35%,
+
+    15% 15%,
+
+    35% 15%
+
+  );
+
+}
+
+button.primary::before {
+
+  left: var(--rivet-offset);
+
+}
+
+button.primary::after {
+
+  right: var(--rivet-offset);
+
+}
+
+
+/* ==================== 주요 버튼 호버 ==================== */
 
 button.primary:hover:not(:disabled) {
 
-  background-color: var(--gold-light);
+  color: var(--gold-light);
 
-  color: #202020;
+  border-color: transparent;
+
+  filter: brightness(1.2);
 
 }
+
+
+/* ==================== 주요 버튼 클릭 ==================== */
+
+button.primary:active:not(:disabled) {
+
+  transform: translateY(2px);
+
+  filter: brightness(0.9);
+
+}
+
+
+/* ==================== 포커스 ==================== */
 
 button:focus-visible,
 a:focus-visible {
@@ -368,6 +896,14 @@ a:focus-visible {
   outline: 2px solid var(--gold-light);
 
   outline-offset: 3px;
+
+}
+
+button.primary:focus-visible {
+
+  outline: none;
+
+  box-shadow: inset 0 0 0 2px var(--gold-light);
 
 }
 
@@ -388,11 +924,23 @@ select {
 
   border: 1px solid var(--border);
 
-  border-radius: 2px;
+  border-radius: 0;
 
-  font-family: inherit;
+  font-family: var(--font-document);
 
   font-size: 14px;
+
+
+  box-shadow:
+
+    inset 0 2px 4px rgba(0, 0, 0, 0.25);
+
+
+  transition:
+
+    border-color 0.15s,
+
+    box-shadow 0.15s;
 
 }
 
@@ -403,6 +951,13 @@ select:focus {
   outline: none;
 
   border-color: var(--gold);
+
+
+  box-shadow:
+
+    inset 0 2px 4px rgba(0, 0, 0, 0.25),
+
+    0 0 6px rgba(186, 150, 87, 0.15);
 
 }
 
@@ -437,6 +992,8 @@ form {
 
   margin-top: 24px;
 
+  font-family: var(--font-document);
+
 }
 
 .auth-grid {
@@ -457,6 +1014,8 @@ form {
 
   border: 1px solid var(--border);
 
+  border-top: 2px solid var(--gold-dark);
+
 }
 
 .auth-panel details {
@@ -472,6 +1031,8 @@ form {
 }
 
 .auth-panel summary {
+
+  font-family: var(--font-display);
 
   color: var(--gold);
 
@@ -498,21 +1059,27 @@ form {
 
 ::-webkit-scrollbar-track {
 
-  background-color: #202020;
+  background-color: var(--iron-black);
 
 }
 
 ::-webkit-scrollbar-thumb {
 
-  background-color: #606060;
+  background-color: var(--iron-light);
 
-  border: 1px solid #303030;
+  border: 1px solid var(--gold-dark);
 
 }
 
 ::-webkit-scrollbar-thumb:hover {
 
   background-color: var(--gold-dark);
+
+}
+
+::-webkit-scrollbar-corner {
+
+  background-color: var(--iron-black);
 
 }
 
@@ -539,6 +1106,12 @@ form {
 
   }
 
+  .navigation a {
+
+    font-size: 14px;
+
+  }
+
   main {
 
     padding: 12px;
@@ -559,7 +1132,40 @@ form {
 
   .site-title h1 {
 
-    font-size: 25px;
+    font-size: 28px;
+
+    letter-spacing: 1px;
+
+  }
+
+  button.primary {
+
+    padding: 10px 38px;
+
+    min-height: 44px;
+
+  }
+
+}
+
+
+/* ==================== 모션 감소 대응 ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  html {
+
+    scroll-behavior: auto;
+
+  }
+
+  button,
+  .navigation a,
+  input,
+  textarea,
+  select {
+
+    transition: none;
 
   }
 
