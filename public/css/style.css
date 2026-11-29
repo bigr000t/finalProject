@@ -660,83 +660,20 @@ button:disabled {
 }
 
 
-/* ==================== 주요 버튼 : C+D ==================== */
+/* ==================== 공통 문장형 버튼 ==================== */
 
-button.primary {
-  position: relative;
-  isolation: isolate;
+body button:not(#community button) {
 
-  min-height: 46px;
-  min-width: 140px;
+  /* ==================== 기본 버튼 색상 ==================== */
 
-  padding: 12px 44px;
-
-  border: none;
-  border-radius: 0;
-
-  color: #e8d6ae;
-  font-weight: normal;
-
-  /* 황철 외곽 전체 */
-
-  background: linear-gradient(
+  --button-frame: linear-gradient(
     135deg,
-    #d3af6f 0%,
+    #d3af6f,
     #ba9657 45%,
-    #76552c 100%
+    #76552c
   );
 
-  clip-path: polygon(
-    24px 0,
-    calc(100% - 24px) 0,
-    calc(100% - 24px) 4px,
-    calc(100% - 16px) 4px,
-    calc(100% - 16px) 8px,
-    calc(100% - 8px) 8px,
-    calc(100% - 8px) 12px,
-    100% 12px,
-
-    100% calc(100% - 12px),
-    calc(100% - 8px) calc(100% - 12px),
-    calc(100% - 8px) calc(100% - 8px),
-    calc(100% - 16px) calc(100% - 8px),
-    calc(100% - 16px) calc(100% - 4px),
-    calc(100% - 24px) calc(100% - 4px),
-    calc(100% - 24px) 100%,
-
-    24px 100%,
-    24px calc(100% - 4px),
-    16px calc(100% - 4px),
-    16px calc(100% - 8px),
-    8px calc(100% - 8px),
-    8px calc(100% - 12px),
-    0 calc(100% - 12px),
-
-    0 12px,
-    8px 12px,
-    8px 8px,
-    16px 8px,
-    16px 4px,
-    24px 4px
-  );
-
-  box-shadow: none;
-}
-
-
-/* ==================== 내부 흑철 판 ==================== */
-
-button.primary::before {
-  content: "";
-
-  position: absolute;
-  inset: 3px;
-
-  z-index: -1;
-
-  pointer-events: none;
-
-  background: linear-gradient(
+  --button-face: linear-gradient(
     to bottom,
     #17171a 0px,
     #17171a 2px,
@@ -748,13 +685,127 @@ button.primary::before {
     #111113 100%
   );
 
+
+  /* ==================== 버튼 장식 크기 ==================== */
+
+  --button-rivet-size: 14px;
+  --button-rivet-offset: 14px;
+  --button-side-padding: 34px;
+
+
+  /* ==================== 기본 배치 ==================== */
+
+  position: relative;
+  isolation: isolate;
+
+  min-height: 32px;
+
+  padding-inline: var(--button-side-padding) !important;
+
+  border: none !important;
+  border-radius: 0;
+
+  background: var(--button-frame) !important;
+
+  box-shadow: none !important;
+
+  cursor: pointer;
+
+
+  /* ==================== 계단형 외곽 ==================== */
+
+  clip-path: polygon(
+
+    18px 0,
+
+    calc(100% - 18px) 0,
+
+    calc(100% - 18px) 3px,
+
+    calc(100% - 12px) 3px,
+
+    calc(100% - 12px) 6px,
+
+    calc(100% - 6px) 6px,
+
+    calc(100% - 6px) 9px,
+
+    100% 9px,
+
+    100% calc(100% - 9px),
+
+    calc(100% - 6px) calc(100% - 9px),
+
+    calc(100% - 6px) calc(100% - 6px),
+
+    calc(100% - 12px) calc(100% - 6px),
+
+    calc(100% - 12px) calc(100% - 3px),
+
+    calc(100% - 18px) calc(100% - 3px),
+
+    calc(100% - 18px) 100%,
+
+    18px 100%,
+
+    18px calc(100% - 3px),
+
+    12px calc(100% - 3px),
+
+    12px calc(100% - 6px),
+
+    6px calc(100% - 6px),
+
+    6px calc(100% - 9px),
+
+    0 calc(100% - 9px),
+
+    0 9px,
+
+    6px 9px,
+
+    6px 6px,
+
+    12px 6px,
+
+    12px 3px,
+
+    18px 3px
+
+  );
+
+  transition:
+    filter 0.15s,
+    color 0.15s,
+    transform 0.1s;
+
+}
+
+
+/* ==================== 내부 흑철 판 ==================== */
+
+body button:not(#community button)::before {
+
+  content: "";
+
+  position: absolute;
+  inset: 3px;
+
+  z-index: -1;
+
+  pointer-events: none;
+
+  background: var(--button-face);
+
   clip-path: inherit;
+
 }
 
 
 /* ==================== 황철 리벳 ==================== */
 
-button.primary::after {
+body button:not(#community button)::after {
+
   content: "";
 
   position: absolute;
@@ -771,31 +822,242 @@ button.primary::after {
   background-repeat: no-repeat;
 
   background-size:
-    var(--rivet-size) var(--rivet-size);
+    var(--button-rivet-size) var(--button-rivet-size);
 
   background-position:
-    var(--rivet-offset) center,
-    calc(100% - var(--rivet-offset)) center;
+    left var(--button-rivet-offset) center,
+    right var(--button-rivet-offset) center;
+
 }
 
 
-/* ==================== 주요 버튼 호버 ==================== */
+/* ==================== 버튼 호버 ==================== */
 
-button.primary:hover:not(:disabled) {
-  color: var(--gold-light);
+body button:not(#community button):hover:not(:disabled) {
 
   filter: brightness(1.2);
+
 }
 
 
-/* ==================== 주요 버튼 클릭 ==================== */
+/* ==================== 버튼 클릭 ==================== */
 
-button.primary:active:not(:disabled) {
+body button:not(#community button):active:not(:disabled) {
+
   transform: translateY(2px);
 
   filter: brightness(0.9);
 
-  box-shadow: none;
+}
+
+
+/* ==================== 비활성화 버튼 ==================== */
+
+body button:not(#community button):disabled {
+
+  cursor: not-allowed;
+
+}
+
+
+/* ==================== 주요 진행 버튼 ==================== */
+
+#game button.primary {
+
+  min-height: 46px;
+  min-width: 140px;
+
+  --button-side-padding: 44px;
+  --button-rivet-offset: 18px;
+  --button-rivet-size: 14px;
+
+  color: #e8d6ae;
+
+}
+
+
+/* ==================== 클래스 및 보상 카드 ==================== */
+
+button.class-card,
+button.choice-card {
+
+  --button-side-padding: 28px;
+  --button-rivet-offset: 8px;
+  --button-rivet-size: 12px;
+
+}
+
+
+/* ==================== 특수 아이템 보상 ==================== */
+
+button.choice-card.special-reward {
+
+  --button-frame: linear-gradient(
+    135deg,
+    #f1d89b,
+    #d4af62,
+    #96713a
+  );
+
+  --button-face: linear-gradient(
+    to bottom,
+    #574831,
+    #383125 15%,
+    #25231f 85%,
+    #17140f
+  );
+
+}
+
+
+/* ==================== 오만의 왕관 ==================== */
+
+button.choice-card.crown-reward {
+
+  --button-frame: linear-gradient(
+    135deg,
+    #ffe8a9,
+    #e6bf65,
+    #a87932
+  );
+
+  --button-face: linear-gradient(
+    to bottom,
+    #68502b,
+    #40321e,
+    #211a10
+  );
+
+}
+
+
+/* ==================== 습득한 패시브 ==================== */
+
+button.choice-card.passive-learned:not(.owned) {
+
+  --button-face: linear-gradient(
+    to bottom,
+    #484032,
+    #302d25,
+    #201c16
+  );
+
+}
+
+
+/* ==================== 최대 강화 패시브 ==================== */
+
+button.choice-card.owned {
+
+  --button-frame: linear-gradient(
+    135deg,
+    #a2c5a8,
+    #60856b,
+    #395640
+  );
+
+  --button-face: linear-gradient(
+    to bottom,
+    #405648,
+    #29332b,
+    #1b241d
+  );
+
+}
+
+
+/* ==================== 즉사 위험 보상 ==================== */
+
+button.choice-card.fatal-reward {
+
+  --button-frame: linear-gradient(
+    135deg,
+    #ef9999,
+    #b65353,
+    #713333
+  );
+
+  --button-face: linear-gradient(
+    to bottom,
+    #633838,
+    #382323,
+    #241616
+  );
+
+}
+
+
+/* ==================== 위험 및 삭제 버튼 ==================== */
+
+button.abandon-button,
+button.leaderboard-delete-button,
+button.delete-btn {
+
+  --button-frame: linear-gradient(
+    135deg,
+    #d99a9a,
+    #a35e5e,
+    #633636
+  );
+
+  --button-face: linear-gradient(
+    to bottom,
+    #593939,
+    #382323,
+    #241616
+  );
+
+}
+
+
+/* ==================== 활성화된 리더보드 탭 ==================== */
+
+button.leaderboard-tab.active {
+
+  --button-frame: linear-gradient(
+    135deg,
+    #f1d89b,
+    #d3af6f,
+    #96713a
+  );
+
+  --button-face: linear-gradient(
+    to bottom,
+    #574831,
+    #383125,
+    #252017
+  );
+
+}
+
+
+/* ==================== 작은 버튼 ==================== */
+
+button.leaderboard-detail-button,
+button.abandon-button,
+#closeLeaderboardDetail {
+
+  --button-rivet-size: 10px;
+  --button-rivet-offset: 7px;
+  --button-side-padding: 22px;
+
+}
+
+
+/* ==================== 커뮤니티 주요 버튼 ==================== */
+
+#community button.primary {
+
+  background-color: var(--iron);
+
+  color: var(--gold-light);
+
+  border: 1px solid var(--gold-dark);
+
+  font-family: var(--font-document);
+
+  font-weight: 500;
+
 }
 
 
@@ -810,9 +1072,53 @@ a:focus-visible {
 
 }
 
-button.primary:focus-visible {
+body button:not(#community button):focus-visible {
+
   outline: none;
+
   filter: brightness(1.3);
+
+}
+
+body button:not(#community button):focus-visible::before {
+
+  box-shadow:
+    inset 0 0 0 2px var(--gold-light);
+
+}
+
+
+/* ==================== 모바일 버튼 대응 ==================== */
+
+@media (max-width: 600px) {
+
+  body button:not(#community button) {
+
+    --button-rivet-size: 10px;
+    --button-rivet-offset: 8px;
+    --button-side-padding: 24px;
+
+  }
+
+  #game button.primary {
+
+    min-height: 44px;
+
+    --button-rivet-size: 12px;
+    --button-rivet-offset: 12px;
+    --button-side-padding: 32px;
+
+  }
+
+  button.leaderboard-detail-button,
+  button.abandon-button,
+  #closeLeaderboardDetail {
+
+    --button-side-padding: 20px;
+    --button-rivet-offset: 6px;
+
+  }
+
 }
 
 
