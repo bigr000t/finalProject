@@ -1,111 +1,62 @@
+
 "use strict";
 
 const express = require("express");
 const db = require("../db");
 const { requireLogin } = require("../middleware/auth");
 
+
+// ==================== 공통 게임 모듈 ====================
+
+const {
+  SAVE_VERSION,
+  getMaxHp: getCurrentMaxHp,
+  getEarnedPassivePoints: getCurrentEarnedPassivePoints
+} = require("../public/js/game/state.js");
+
+const {
+  CLASSES,
+  INITIAL_PASSIVE_POINTS,
+  MAX_PASSIVE_LEVEL
+} = require("../public/js/game/class.js");
+
+const {
+  SPECIAL_ITEMS,
+  ITEM_CONFIG,
+  getItemCount,
+  isValidItems
+} = require("../public/js/game/item.js");
+
+const {
+  ENEMY_GROWTH
+} = require("../public/js/game/enemy.js");
+
 const router = express.Router();
 
 
 // ==================== 저장 설정 ====================
 
-const SAVE_VERSION = 3;
-const INITIAL_PASSIVE_POINTS = 1;
-const IRON_BODY_HP_PER_LEVEL = 0.04;
-const LEGACY_IRON_BODY_HP_PER_LEVEL = 0.03;
+const MAX_ITEM_STACK = ITEM_CONFIG.maxStack;
 
-// 오만의 왕관 개편 (item.js와 동일)
-const CROWN_HP_BASE_MULTIPLIER = 1.32;
-const CROWN_HP_COEFFICIENT = 0.016;
-const LEGACY_CROWN_HP_BASE_MULTIPLIER = 1.16;
-const LEGACY_CROWN_HP_COEFFICIENT = 0.04;
+const SPECIAL_ITEM_IDS = new Set(
+  SPECIAL_ITEMS.map(item => item.id)
+);
 
-// 개편된 클래스 기본 공속 (class.js와 동일)
-const CLASS_BASE_SPD = Object.freeze({
-  warrior: 0.8,
-  rogue: 1.6,
-  mage: 1.0
-});
-const MAX_PASSIVE_LEVEL = 3;
-const MAX_ITEM_STACK = 3;
+const CLASS_PASSIVES = Object.fromEntries(
+  Object.entries(CLASSES).map(([key, data]) => [
+    key,
+    new Set(data.passives.map(passive => passive.id))
+  ])
+);
 
-
-// ==================== 클래스별 패시브 ====================
-
-const CLASS_PASSIVES = {
-  warrior: [
-    "warrior_iron_body",
-    "warrior_retribution",
-    "warrior_indomitable",
-    "warrior_berserk",
-    "warrior_last_strike"
-  ],
-
-  rogue: [
-    "rogue_mastery",
-    "rogue_swiftness",
-    "rogue_double_strike",
-    "rogue_weakness",
-    "rogue_assassination"
-  ],
-
-  mage: [
-    "mage_amplification",
-    "mage_enhancement",
-    "mage_conversion",
-    "mage_circulation",
-    "mage_magic_burst"
-  ]
-};
+const ALLOWED_PHASES = [
+  "combat",
+  "reward",
+  "shop"
+];
 
 
-// ==================== 특수 아이템 목록 ====================
-
-const SPECIAL_ITEM_IDS = new Set([
-  // 기본 특수 아이템
-  "vampireRing",
-  "guardianAmulet",
-  "thornGloves",
-  "immortalMark",
-  "goldenRing",
-  "secondBlade",
-  "thirdBlade",
-  "shiningBlade",
-  "pointingFirefly",
-  "guidingFirefly",
-  "precisionHornet",
-  "crystalHeart",
-
-  // 조건부 특수 아이템
-  "berserkerHeart",
-  "purityShield",
-  "huntingHornet",
-  "guardianCloak",
-
-  // 최상급 비급서
-  "supremeHpBook",
-  "supremeAtkBook",
-  "supremeApBook",
-
-  // 파밍 및 경제 특수 아이템
-  "luckyDice",
-  "blessedChalice",
-
-  // 능력치 교환 특수 아이템
-  "heavyArmor",
-  "blindSword",
-  "madnessMask",
-  "brokenMagicSword",
-  "recklessBlade",
-  "forbiddenGrimoire",
-  "bloodthirstySword",
-
-  // 특수 성장 아이템
-  "arroganceCrown"
-]);
-
-
-// ==================== 공통 검증 함수 ====================
+// ==================== 공통 검증 ====================
 
 function isObject(value) {
   return (
@@ -119,13 +70,34 @@ function isNonNegativeInteger(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
-function invalidSave(reason) {
-  console.warn(`[게임 저장 거부] ${reason}`);
-  return false;
+function getClearedFloor(data) {
+  return data.phase === "combat"
+    ? data.floor - 1
+    : data.floor;
+}
+
+function getEarnedPassivePoints(floor, legacy = false) {
+  const earned = getCurrentEarnedPassivePoints(floor);
+
+  return legacy
+    ? Math.max(0, earned - INITIAL_PASSIVE_POINTS)
+    : earned;
 }
 
 
-// ==================== 관리자 저장 비활성화 ====================
+// ==================== 저장 거부 로그 ====================
+
+function logRejectedSave(userId, data, reason, action) {
+  console.warn(
+    `[게임 저장 거부] ${new Date().toISOString()} ` +
+    `작업: ${action}, 사용자: ${userId}, ` +
+    `층수: ${Number.isSafeInteger(data?.floor) ? data.floor : "?"}, ` +
+    `${reason}`
+  );
+}
+
+
+// ==================== 관리자 저장 제외 ====================
 
 function skipAdminSave(req, res, next) {
   if (req.authUser.role !== "admin") {
@@ -160,172 +132,78 @@ function skipAdminSave(req, res, next) {
 }
 
 
-// ==================== 획득 가능한 패시브 포인트 ====================
+// ==================== 과거 HP 계산식 ====================
 
-function getEarnedPassivePoints(clearedFloor, legacy = false) {
-  if (!isNonNegativeInteger(clearedFloor)) {
-    return 0;
-  }
+// 이전 저장 데이터 호환 전용.
+// 현재 게임의 능력치 계산에는 사용하지 않는다.
 
-  const cycles = Math.floor(clearedFloor / 200);
-  const remainder = clearedFloor % 200;
-  const eliteFloors = [10, 50, 150, 190];
-
-  return (
-    (legacy ? 0 : INITIAL_PASSIVE_POINTS) +
-    cycles * 4 +
-    eliteFloors.filter(floor => floor <= remainder).length
-  );
-}
-
-
-// ==================== 아이템 보유 개수 ====================
-
-function getItemCount(items, itemId) {
-  if (!SPECIAL_ITEM_IDS.has(itemId)) {
-    return 0;
-  }
-
-  const count = items?.[itemId] ?? 0;
-
-  if (!Number.isSafeInteger(count)) {
-    return 0;
-  }
-
-  return Math.min(
-    MAX_ITEM_STACK,
-    Math.max(0, count)
-  );
-}
-
-
-// ==================== 특수 아이템 검증 ====================
-
-function isValidItems(items) {
-  if (!isObject(items)) {
-    return false;
-  }
-
-  for (const [id, count] of Object.entries(items)) {
-    if (!SPECIAL_ITEM_IDS.has(id)) {
-      return false;
-    }
-
-    if (
-      !Number.isSafeInteger(count) ||
-      count < 1 ||
-      count > MAX_ITEM_STACK
-    ) {
-      return false;
-    }
-
-    // 오만의 왕관은 항상 최대 중첩
-    if (
-      id === "arroganceCrown" &&
-      count !== MAX_ITEM_STACK
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-
-// ==================== 최대 생명력 계산 ====================
-
-// 클라이언트 state.js의 getMaxHp()와 동일한 공식
-
-// 초기 패시브 개편 이전 규칙과 왕관 개편 이전 규칙은 별도 관리
-function getMaxHp(data, legacy = false, legacyCrown = legacy) {
+function getHistoricalMaxHp(
+  data,
+  legacyPassive = false,
+  crownRule = "intermediate"
+) {
   const items = data.items ?? {};
   const passives = data.passives ?? {};
 
-  let passivePercentHp = 0;
-  let itemPercentHp = 0;
-  let itemPercentHpPenalty = 0;
-  let floorBonusHp = 0;
-  let crownPrimary = 1;
+  const passiveHp =
+    data.classKey === "warrior"
+      ? (legacyPassive ? 0.03 : 0.04) *
+        (passives.warrior_iron_body ?? 0)
+      : 0;
+
+  let itemHp = 0;
+  let itemPenalty = 0;
+  let floorBonus = 0;
+  let crown = 1;
 
 
-  // ==================== 강철의 육체 ====================
+  // ==================== 이전 오만의 왕관 ====================
 
-  if (data.classKey === "warrior") {
-    passivePercentHp +=
-      (legacy
-        ? LEGACY_IRON_BODY_HP_PER_LEVEL
-        : IRON_BODY_HP_PER_LEVEL) *
-      (passives.warrior_iron_body ?? 0);
-  }
+  if (getItemCount(items, "arroganceCrown") > 0) {
 
-
-  // ==================== 오만의 왕관 ====================
-
-  const crownActive =
-    getItemCount(items, "arroganceCrown") > 0;
-
-  if (crownActive) {
-    let disabledItemCount = 0;
+    let disabledCount = 0;
 
     for (const id of SPECIAL_ITEM_IDS) {
-      if (id === "arroganceCrown") {
-        continue;
+      if (id !== "arroganceCrown") {
+        disabledCount += getItemCount(items, id);
       }
-
-      disabledItemCount += getItemCount(items, id);
     }
 
-    crownPrimary = legacyCrown
-      ? LEGACY_CROWN_HP_BASE_MULTIPLIER +
-        disabledItemCount * LEGACY_CROWN_HP_COEFFICIENT
-      : CROWN_HP_BASE_MULTIPLIER +
-        disabledItemCount * CROWN_HP_COEFFICIENT;
+    if (crownRule === "legacy") {
+      crown = 1.16 + disabledCount * 0.04;
+    } else {
+      crown = 1.32 + disabledCount * 0.016;
+    }
 
   } else {
 
 
     // ==================== 크리스탈 하트 ====================
 
-    const crystalHeartValues = [
+    itemHp += [
       0, 0.06, 0.12, 0.18
-    ];
-
-    itemPercentHp += crystalHeartValues[
-      getItemCount(items, "crystalHeart")
-    ];
+    ][getItemCount(items, "crystalHeart")];
 
 
     // ==================== 무거운 갑주 ====================
 
-    const heavyArmorValues = [
+    itemHp += [
       0, 0.18, 0.36, 0.54
-    ];
-
-    itemPercentHp += heavyArmorValues[
-      getItemCount(items, "heavyArmor")
-    ];
+    ][getItemCount(items, "heavyArmor")];
 
 
     // ==================== 최상급 생명력 비급서 ====================
 
-    const hpBookValues = [
-      0, 0.30, 0.60, 0.90
-    ];
-
-    floorBonusHp = Math.floor(
+    floorBonus = Math.floor(
       data.floor *
-      hpBookValues[
-        getItemCount(items, "supremeHpBook")
-      ] +
+      [
+        0, 0.30, 0.60, 0.90
+      ][getItemCount(items, "supremeHpBook")] +
       1e-9
     );
 
 
-    // ==================== 최대 생명력 감소 아이템 ====================
-
-    const hpPenaltyValues = [
-      0, 0.125, 0.25, 0.375
-    ];
+    // ==================== 최대 생명력 감소 ====================
 
     const penaltyItems = [
       "madnessMask",
@@ -334,32 +212,31 @@ function getMaxHp(data, legacy = false, legacyCrown = legacy) {
     ];
 
     for (const id of penaltyItems) {
-      itemPercentHpPenalty += hpPenaltyValues[
-        getItemCount(items, id)
-      ];
+      itemPenalty += [
+        0, 0.125, 0.25, 0.375
+      ][getItemCount(items, id)];
     }
   }
 
 
-  // ==================== 최대 생명력 증감 합연산 ====================
+  // ==================== 이전 최대 생명력 ====================
 
-  const hpMultiplier =
+  const multiplier =
     1 +
-    passivePercentHp +
-    itemPercentHp -
-    itemPercentHpPenalty;
+    passiveHp +
+    itemHp -
+    itemPenalty;
 
-  // 최대 생명력 소진
-  if (hpMultiplier <= 0) {
+  if (multiplier <= 0) {
     return 0;
   }
 
   return Math.max(
     0,
     Math.floor(
-      (data.player.base.hp + floorBonusHp) *
-      hpMultiplier *
-      crownPrimary +
+      (data.player.base.hp + floorBonus) *
+      multiplier *
+      crown +
       1e-9
     )
   );
@@ -368,30 +245,29 @@ function getMaxHp(data, legacy = false, legacyCrown = legacy) {
 
 // ==================== 리더보드 스냅샷 검증 ====================
 
-function isValidLeaderboardSnapshot(snapshot, data, legacy = false) {
+function isValidLeaderboardSnapshot(
+  snapshot,
+  data,
+  legacy = false
+) {
 
-  // 이전 저장 데이터 호환
-  if (snapshot === undefined || snapshot === null) {
+  // 기존 저장 데이터 호환
+
+  if (snapshot == null) {
     return true;
   }
 
-  if (!isObject(snapshot)) {
+  if (
+    !isObject(snapshot) ||
+    snapshot.classKey !== data.classKey
+  ) {
     return false;
   }
-
-  if (snapshot.classKey !== data.classKey) {
-    return false;
-  }
-
-  const clearedFloor =
-    data.phase === "combat"
-      ? data.floor - 1
-      : data.floor;
 
   if (
     !Number.isSafeInteger(snapshot.floor) ||
     snapshot.floor < 1 ||
-    snapshot.floor !== clearedFloor
+    snapshot.floor !== getClearedFloor(data)
   ) {
     return false;
   }
@@ -438,7 +314,10 @@ function isValidLeaderboardSnapshot(snapshot, data, legacy = false) {
 
   // ==================== 특수 아이템 ====================
 
-  if (build.special_items.length > SPECIAL_ITEM_IDS.size) {
+  if (
+    build.special_items.length >
+    SPECIAL_ITEM_IDS.size
+  ) {
     return false;
   }
 
@@ -483,26 +362,26 @@ function isValidLeaderboardSnapshot(snapshot, data, legacy = false) {
   }
 
 
-  // ==================== 패시브 ====================
+  // ==================== 클래스 패시브 ====================
 
-  const allowedPassives = new Set(
-    CLASS_PASSIVES[data.classKey]
-  );
+  const allowed = CLASS_PASSIVES[data.classKey];
 
-  if (build.passives.length > allowedPassives.size) {
+  if (build.passives.length > allowed.size) {
     return false;
   }
 
   const ownedPassives = new Set();
-  let spentPoints = 0;
+
+  let spent = 0;
 
   for (const passive of build.passives) {
+
     if (!isObject(passive)) {
       return false;
     }
 
     if (
-      !allowedPassives.has(passive.id) ||
+      !allowed.has(passive.id) ||
       ownedPassives.has(passive.id)
     ) {
       return false;
@@ -526,53 +405,55 @@ function isValidLeaderboardSnapshot(snapshot, data, legacy = false) {
 
     ownedPassives.add(passive.id);
 
-    spentPoints += passive.level;
+    spent += passive.level;
   }
 
-  if (
-    spentPoints >
-    getEarnedPassivePoints(snapshot.floor, legacy)
-  ) {
-    return false;
-  }
-
-  return true;
+  return spent <= getEarnedPassivePoints(
+    snapshot.floor,
+    legacy
+  );
 }
 
 
-// ==================== 저장 데이터 유효성 검사 ====================
+// ==================== 저장 데이터 검증 ====================
 
-function isValidSave(data, legacy = false, legacyCrown = legacy) {
+// 현재 게임의 능력치 및 데이터는
+// 클라이언트와 동일한 공통 모듈을 사용한다.
+//
+// 과거 계산식은 기존 저장 데이터 호환 시에만 사용한다.
+//
+// 반환값:
+// null   = 정상
+// string = 저장 거부 사유
+
+function getSaveError(
+  data,
+  {
+    legacy = false,
+    crownRule = null
+  } = {}
+) {
+
   if (!isObject(data)) {
-    return invalidSave("저장 데이터 없음");
+    return "저장 데이터 없음";
   }
 
 
   // ==================== 저장 버전 ====================
 
   if (data.version !== SAVE_VERSION) {
-    return invalidSave(
-      `저장 버전 불일치: ${data.version}`
-    );
+    return `저장 버전 불일치: ${data.version}`;
   }
 
 
   // ==================== 클래스 및 진행 상태 ====================
 
   if (!Object.hasOwn(CLASS_PASSIVES, data.classKey)) {
-    return invalidSave("잘못된 클래스");
+    return "잘못된 클래스";
   }
 
-  const allowedPhases = [
-    "combat",
-    "reward",
-    "shop"
-  ];
-
-  if (!allowedPhases.includes(data.phase)) {
-    return invalidSave(
-      `잘못된 진행 상태: ${data.phase}`
-    );
+  if (!ALLOWED_PHASES.includes(data.phase)) {
+    return `잘못된 진행 상태: ${data.phase}`;
   }
 
 
@@ -582,39 +463,36 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
     !Number.isSafeInteger(data.floor) ||
     data.floor < 1
   ) {
-    return invalidSave("잘못된 층수");
+    return "잘못된 층수";
   }
 
   if (!isNonNegativeInteger(data.gold)) {
-    return invalidSave("잘못된 골드");
+    return "잘못된 골드";
   }
 
   if (!isNonNegativeInteger(data.rerollCount)) {
-    return invalidSave("잘못된 리롤 횟수");
+    return "잘못된 리롤 횟수";
   }
 
   if (!isNonNegativeInteger(data.passivePoints)) {
-    return invalidSave("잘못된 패시브 포인트");
+    return "잘못된 패시브 포인트";
   }
 
 
   // ==================== 패시브 검증 ====================
 
   if (!isObject(data.passives)) {
-    return invalidSave("잘못된 패시브 데이터");
+    return "잘못된 패시브 데이터";
   }
 
-  const allowedPassives = new Set(
-    CLASS_PASSIVES[data.classKey]
-  );
+  let spent = 0;
 
-  let spentPoints = 0;
+  const allowed = CLASS_PASSIVES[data.classKey];
 
   for (const [id, level] of Object.entries(data.passives)) {
-    if (!allowedPassives.has(id)) {
-      return invalidSave(
-        `허용되지 않은 패시브: ${id}`
-      );
+
+    if (!allowed.has(id)) {
+      return `허용되지 않은 패시브: ${id}`;
     }
 
     if (
@@ -622,33 +500,26 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
       level < 1 ||
       level > MAX_PASSIVE_LEVEL
     ) {
-      return invalidSave(
-        `잘못된 패시브 레벨: ${id}`
-      );
+      return `잘못된 패시브 레벨: ${id}`;
     }
 
-    spentPoints += level;
+    spent += level;
   }
 
 
   // ==================== 패시브 포인트 총량 ====================
 
-  const clearedFloor =
-    data.phase === "combat"
-      ? data.floor - 1
-      : data.floor;
+  const earned = getEarnedPassivePoints(
+    getClearedFloor(data),
+    legacy
+  );
 
-  const earnedPoints =
-    getEarnedPassivePoints(clearedFloor, legacy);
-
-  if (
-    spentPoints + data.passivePoints !== earnedPoints
-  ) {
-    return invalidSave(
+  if (spent + data.passivePoints !== earned) {
+    return (
       `패시브 포인트 불일치: ` +
-      `사용 ${spentPoints}, ` +
+      `사용 ${spent}, ` +
       `보유 ${data.passivePoints}, ` +
-      `획득 가능 ${earnedPoints}`
+      `획득 가능 ${earned}`
     );
   }
 
@@ -659,7 +530,7 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
     data.items !== undefined &&
     !isValidItems(data.items)
   ) {
-    return invalidSave("잘못된 특수 아이템 데이터");
+    return "잘못된 특수 아이템 데이터";
   }
 
 
@@ -669,10 +540,10 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
     !isObject(data.player) ||
     !isObject(data.player.base)
   ) {
-    return invalidSave("플레이어 데이터 없음");
+    return "플레이어 데이터 없음";
   }
 
-  const stats = [
+  const statKeys = [
     "hp",
     "atk",
     "ap",
@@ -680,13 +551,12 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
     "crit"
   ];
 
-  for (const stat of stats) {
-    const value = data.player.base[stat];
+  for (const key of statKeys) {
+
+    const value = data.player.base[key];
 
     if (!Number.isFinite(value) || value < 0) {
-      return invalidSave(
-        `잘못된 플레이어 능력치: ${stat}`
-      );
+      return `잘못된 플레이어 능력치: ${key}`;
     }
   }
 
@@ -694,83 +564,90 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
     data.player.base.hp <= 0 ||
     data.player.base.spd <= 0
   ) {
-    return invalidSave("잘못된 기본 HP 또는 SPD");
+    return "잘못된 기본 HP 또는 SPD";
   }
 
 
-  // ==================== 플레이어 최대 생명력 ====================
+  // ==================== 최대 생명력 ====================
 
-  const maxHp = getMaxHp(data, legacy, legacyCrown);
+  // 현재 규칙에서는 state.js의 getMaxHp() 사용.
+
+  const maxHp = crownRule
+    ? getHistoricalMaxHp(data, legacy, crownRule)
+    : getCurrentMaxHp(data);
 
   if (
     !Number.isFinite(maxHp) ||
     maxHp <= 0
   ) {
-    return invalidSave("잘못된 최대 생명력");
+    return "잘못된 최대 생명력";
   }
+
+
+  // ==================== 현재 생명력 ====================
 
   if (
     !Number.isFinite(data.player.hp) ||
     data.player.hp <= 0 ||
     data.player.hp > maxHp
   ) {
-    return invalidSave(
-      `잘못된 현재 생명력: ${data.player.hp}/${maxHp}`
-    );
+    return `잘못된 현재 생명력: ${data.player.hp}/${maxHp}`;
   }
 
 
   // ==================== 몬스터 데이터 ====================
 
+  const enemy = data.enemy;
+
   if (
-    !isObject(data.enemy) ||
-    !Number.isFinite(data.enemy.maxHp) ||
-    !Number.isFinite(data.enemy.currentHp) ||
-    data.enemy.maxHp <= 0 ||
-    data.enemy.currentHp < 0 ||
-    data.enemy.currentHp > data.enemy.maxHp
+    !isObject(enemy) ||
+    !Number.isFinite(enemy.maxHp) ||
+    !Number.isFinite(enemy.currentHp) ||
+    enemy.maxHp <= 0 ||
+    enemy.currentHp < 0 ||
+    enemy.currentHp > enemy.maxHp
   ) {
-    return invalidSave("잘못된 몬스터 생명력");
+    return "잘못된 몬스터 생명력";
   }
 
   if (
-    !Number.isFinite(data.enemy.atk) ||
-    data.enemy.atk < 0
+    !Number.isFinite(enemy.atk) ||
+    enemy.atk < 0
   ) {
-    return invalidSave("잘못된 몬스터 공격력");
+    return "잘못된 몬스터 공격력";
   }
 
   if (
-    !Number.isFinite(data.enemy.spd) ||
-    data.enemy.spd <= 0 ||
-    data.enemy.spd > 5
+    !Number.isFinite(enemy.spd) ||
+    enemy.spd <= 0 ||
+    enemy.spd > ENEMY_GROWTH.maxSpd
   ) {
-    return invalidSave("잘못된 몬스터 공격 속도");
+    return "잘못된 몬스터 공격 속도";
   }
 
   if (
-    !Number.isFinite(data.enemy.crit) ||
-    data.enemy.crit < 0 ||
-    data.enemy.crit > 0.8
+    !Number.isFinite(enemy.crit) ||
+    enemy.crit < 0 ||
+    enemy.crit > ENEMY_GROWTH.maxCrit
   ) {
-    return invalidSave("잘못된 몬스터 치명타 확률");
+    return "잘못된 몬스터 치명타 확률";
   }
 
 
-  // ==================== 전투 상태 검증 ====================
+  // ==================== 전투 상태 ====================
 
   if (
     data.phase === "combat" &&
-    data.enemy.currentHp <= 0
+    enemy.currentHp <= 0
   ) {
-    return invalidSave("전투 중 몬스터 사망 상태");
+    return "전투 중 몬스터 사망 상태";
   }
 
   if (
     data.phase !== "combat" &&
-    data.enemy.currentHp !== 0
+    enemy.currentHp !== 0
   ) {
-    return invalidSave("클리어 후 몬스터 생존 상태");
+    return "클리어 후 몬스터 생존 상태";
   }
 
 
@@ -780,14 +657,14 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
     !Array.isArray(data.rewards) ||
     data.rewards.length > 3
   ) {
-    return invalidSave("잘못된 보상 목록");
+    return "잘못된 보상 목록";
   }
 
   if (
     data.phase === "reward" &&
     data.rewards.length !== 3
   ) {
-    return invalidSave("보상 개수 불일치");
+    return "보상 개수 불일치";
   }
 
 
@@ -800,23 +677,27 @@ function isValidSave(data, legacy = false, legacyCrown = legacy) {
       legacy
     )
   ) {
-    return invalidSave("잘못된 리더보드 스냅샷");
+    return "잘못된 리더보드 스냅샷";
   }
 
-  return true;
+  return null;
 }
 
 
 // ==================== 기존 저장 데이터 호환 ====================
 
-// DB에 이미 저장된 이전 규칙의 데이터에만 적용.
-// POST 요청에는 적용하지 않아 초기 포인트의 중복 지급을 방지.
+// 초기 패시브 포인트 지급 이전의 데이터 호환.
+//
+// DB에 이미 저장된 데이터에만 적용한다.
+// POST 요청에는 적용하지 않는다.
+
 function migrateLegacySave(data) {
+
   if (
     !isObject(data) ||
     data.version !== SAVE_VERSION ||
     !Object.hasOwn(CLASS_PASSIVES, data.classKey) ||
-    !["combat", "reward", "shop"].includes(data.phase) ||
+    !ALLOWED_PHASES.includes(data.phase) ||
     !Number.isSafeInteger(data.floor) ||
     data.floor < 1 ||
     !isObject(data.passives) ||
@@ -826,6 +707,7 @@ function migrateLegacySave(data) {
   }
 
   const levels = Object.values(data.passives);
+
   if (!levels.every(level =>
     Number.isInteger(level) &&
     level >= 1 &&
@@ -834,56 +716,116 @@ function migrateLegacySave(data) {
     return data;
   }
 
-  const clearedFloor = data.phase === "combat"
-    ? data.floor - 1
-    : data.floor;
+  const total =
+    levels.reduce(
+      (sum, level) => sum + level,
+      0
+    ) +
+    data.passivePoints;
 
-  const spentPoints = levels.reduce((sum, level) => sum + level, 0);
-  const totalPoints = spentPoints + data.passivePoints;
 
-  // 이미 신규 규칙으로 저장된 데이터는 그대로 반환.
-  if (totalPoints !== getEarnedPassivePoints(clearedFloor, true)) {
+  // 초기 포인트가 이미 지급된 경우 중복 지급하지 않음.
+
+  if (
+    total !== getEarnedPassivePoints(
+      getClearedFloor(data),
+      true
+    )
+  ) {
     return data;
   }
 
-  // 이전 규칙에서 정상적이었던 저장 데이터만 변환.
-  if (!isValidSave(data, true)) {
+
+  // 이전 규칙에서 유효했던 데이터만 변환.
+
+  const compatible = [
+    "legacy",
+    "intermediate"
+  ].some(crownRule =>
+    getSaveError(data, {
+      legacy: true,
+      crownRule
+    }) === null
+  );
+
+  if (!compatible) {
     return data;
   }
 
-  return {
+
+  // ==================== 기존 데이터 변환 ====================
+
+  const migrated = {
     ...data,
-    passivePoints: data.passivePoints + INITIAL_PASSIVE_POINTS,
+
+    passivePoints:
+      data.passivePoints +
+      INITIAL_PASSIVE_POINTS,
+
     player: {
       ...data.player,
+
       base: {
         ...data.player.base,
-        spd: CLASS_BASE_SPD[data.classKey]
+
+        spd: CLASSES[data.classKey].base.spd
       }
     }
   };
+
+
+  // 현재 최대 HP를 초과하는 경우에만 보정.
+
+  const maxHp = getCurrentMaxHp(migrated);
+
+  if (
+    Number.isFinite(maxHp) &&
+    maxHp > 0
+  ) {
+    migrated.player.hp = Math.min(
+      migrated.player.hp,
+      maxHp
+    );
+  }
+
+  return migrated;
 }
 
 
-// ==================== 왕관 개편 이전 저장 데이터 호환 ====================
+// ==================== 오만의 왕관 저장 데이터 호환 ====================
 
-// DB에서 읽은 기존 저장 데이터에만 적용.
-// 이전 왕관 공식으로 유효했던 데이터의 현재 HP가 새 상한을
-// 초과할 때만 보정. HP가 증가하는 경우 기존 현재 HP 유지.
-// 다른 능력치, 아이템, 패시브 및 리더보드 스냅샷은 변경하지 않음.
+// 이전 왕관 배율:
+// 최초 규칙: 1.16 + 아이템 수 × 0.04
+// 중간 규칙: 1.32 + 아이템 수 × 0.016
+//
+// 현재 배율은 item.js에서 직접 가져온다.
+//
+// 기존 공식에서 유효했던 데이터만 보정한다.
+// 다른 능력치 및 아이템은 변경하지 않는다.
+
 function migrateCrownHp(data) {
+
   if (
     !isObject(data) ||
     !isObject(data.player) ||
     !isObject(data.player.base) ||
     !isObject(data.passives) ||
+    !isValidItems(data.items) ||
     getItemCount(data.items, "arroganceCrown") === 0 ||
-    !Number.isFinite(data.player.hp)
+    !Number.isFinite(data.player.hp) ||
+    !Number.isFinite(data.player.base.hp) ||
+    data.player.base.hp <= 0 ||
+    !Number.isSafeInteger(data.floor) ||
+    data.floor < 1 ||
+    !Object.hasOwn(CLASS_PASSIVES, data.classKey)
   ) {
     return data;
   }
 
-  const maxHp = getMaxHp(data);
+
+  // ==================== 현재 최대 생명력 ====================
+
+  const maxHp = getCurrentMaxHp(data);
 
   if (
     !Number.isFinite(maxHp) ||
@@ -893,13 +835,28 @@ function migrateCrownHp(data) {
     return data;
   }
 
-  // 기존 왕관 공식에서도 잘못된 데이터는 보정하지 않음.
-  if (!isValidSave(data, false, true)) {
+
+  // ==================== 이전 왕관 규칙 검증 ====================
+
+  const compatible = [
+    "intermediate",
+    "legacy"
+  ].some(crownRule =>
+    getSaveError(data, {
+      crownRule
+    }) === null
+  );
+
+  if (!compatible) {
     return data;
   }
 
+
+  // ==================== 현재 생명력 보정 ====================
+
   return {
     ...data,
+
     player: {
       ...data.player,
       hp: maxHp
@@ -916,7 +873,9 @@ router.get(
   skipAdminSave,
 
   async (req, res) => {
+
     try {
+
       const userId = req.authUser.id;
 
       const [rows] = await db.execute(
@@ -931,6 +890,7 @@ router.get(
       res.set("Cache-Control", "no-store");
 
       if (rows.length === 0) {
+
         return res.json({
           success: true,
           save: null
@@ -939,17 +899,20 @@ router.get(
 
       const row = rows[0];
 
-      const saveData =
+      const data =
         typeof row.save_data === "string"
           ? JSON.parse(row.save_data)
           : row.save_data;
 
 
-      // 저장 버전 확인
-      if (!saveData || saveData.version !== SAVE_VERSION) {
+      // ==================== 저장 버전 확인 ====================
+
+      if (!data || data.version !== SAVE_VERSION) {
+
         return res.json({
           success: true,
           save: null,
+
           message:
             "이전 버전의 저장 데이터입니다. " +
             "새로운 도전을 시작해주세요."
@@ -957,13 +920,26 @@ router.get(
       }
 
 
-      // 초기 패시브 포인트 도입 이전 세이브 호환
-      const normalizedData = migrateCrownHp(
-        migrateLegacySave(saveData)
+      // ==================== 기존 저장 데이터 호환 ====================
+
+      const normalized = migrateCrownHp(
+        migrateLegacySave(data)
       );
 
-      // 신규 규칙에 따른 저장 데이터 검증
-      if (!isValidSave(normalizedData)) {
+
+      // ==================== 저장 데이터 검증 ====================
+
+      const error = getSaveError(normalized);
+
+      if (error) {
+
+        logRejectedSave(
+          userId,
+          normalized,
+          error,
+          "GET"
+        );
+
         return res.json({
           success: true,
           save: null,
@@ -971,14 +947,21 @@ router.get(
         });
       }
 
+
+      // ==================== 저장 데이터 반환 ====================
+
       return res.json({
         success: true,
-        save: normalizedData,
+        save: normalized,
         updatedAt: row.updated_at
       });
 
     } catch (error) {
-      console.error("게임 불러오기 오류:", error);
+
+      console.error(
+        "게임 불러오기 오류:",
+        error
+      );
 
       return res.status(500).json({
         success: false,
@@ -997,20 +980,55 @@ router.post(
   skipAdminSave,
 
   async (req, res) => {
+
     try {
+
       const userId = req.authUser.id;
-      const data = req.body;
 
-      console.log(
-        `[게임 저장 요청] 사용자: ${userId}`
-      );
+      const original = req.body;
 
-      if (!isValidSave(data)) {
+
+      // 이전 왕관 수치를 사용하는 브라우저 세션 호환.
+      //
+      // 초기 패시브 포인트 보충은 POST에 적용하지 않음.
+
+      const data = migrateCrownHp(original);
+
+
+      // ==================== 저장 데이터 검증 ====================
+
+      const error = getSaveError(data);
+
+      if (error) {
+
+        logRejectedSave(
+          userId,
+          data,
+          error,
+          "POST"
+        );
+
         return res.status(400).json({
           success: false,
           message: "잘못된 저장 데이터입니다."
         });
       }
+
+
+      // ==================== 이전 왕관 HP 보정 로그 ====================
+
+      if (data !== original) {
+
+        console.warn(
+          `[왕관 HP 호환 보정] ` +
+          `사용자: ${userId}, ` +
+          `층수: ${data.floor}, ` +
+          `HP: ${original.player.hp} -> ${data.player.hp}`
+        );
+      }
+
+
+      // ==================== 데이터베이스 저장 ====================
 
       const saveData = JSON.stringify(data);
 
@@ -1021,6 +1039,7 @@ router.post(
           save_data
         )
         VALUES (?, ?)
+
         ON DUPLICATE KEY UPDATE
           save_data = ?,
           updated_at = CURRENT_TIMESTAMP
@@ -1031,6 +1050,9 @@ router.post(
           saveData
         ]
       );
+
+
+      // ==================== 저장 성공 ====================
 
       console.log(
         `[게임 저장 성공] ` +
@@ -1046,7 +1068,11 @@ router.post(
       });
 
     } catch (error) {
-      console.error("게임 저장 오류:", error);
+
+      console.error(
+        "게임 저장 오류:",
+        error
+      );
 
       return res.status(500).json({
         success: false,
@@ -1065,7 +1091,9 @@ router.delete(
   skipAdminSave,
 
   async (req, res) => {
+
     try {
+
       const userId = req.authUser.id;
 
       await db.execute(
@@ -1086,7 +1114,11 @@ router.delete(
       });
 
     } catch (error) {
-      console.error("게임 저장 삭제 오류:", error);
+
+      console.error(
+        "게임 저장 삭제 오류:",
+        error
+      );
 
       return res.status(500).json({
         success: false,
