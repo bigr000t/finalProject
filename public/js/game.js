@@ -1,3 +1,4 @@
+
 "use strict";
 
 import {
@@ -55,37 +56,102 @@ import { saveRun } from "./leaderboard.js";
 
 const AUTO_SAVE_INTERVAL = 5000;
 
+const SAVE_PHASES = Object.freeze([
+  "combat",
+  "reward",
+  "shop"
+]);
+
 let lastSaveTime = 0;
+
 let finishing = false;
 let initializing = true;
 let abandoning = false;
 
-const pendingSaves = new Set();
+
+// ==================== 자동 저장 상태 관리 ====================
+
+// 현재 진행 중인 자동 저장 작업
+
+let activeAutoSave = null;
+
+// 저장 진행 중 새로운 요청이 발생했는지 확인
+
+let queuedAutoSave = false;
+
+
+// ==================== 자동 저장 가능 여부 ====================
+
+function canAutoSave() {
+
+  return (
+    !abandoning &&
+    !finishing &&
+    isLoggedIn() &&
+    !isAdmin() &&
+    SAVE_PHASES.includes(state.phase)
+  );
+
+}
+
+
+// ==================== 자동 저장 상태 초기화 ====================
+
+// 도전이 종료되거나 새로운 도전을 시작할 때 호출.
+// 진행 중인 저장 작업은 별도로 완료를 기다린다.
+
+function resetAutoSaveState() {
+
+  lastSaveTime = 0;
+
+  queuedAutoSave = false;
+
+}
+
+
+// ==================== 자동 저장 완료 대기 ====================
+
+async function waitForAutoSave() {
+
+  // 도전 종료 또는 포기 이후에는
+  // 새로운 자동 저장 요청을 실행하지 않는다.
+
+  queuedAutoSave = false;
+
+  const task = activeAutoSave;
+
+  if (task) {
+
+    try {
+
+      await task;
+
+    } catch (error) {
+
+      console.error(
+        "자동 저장 완료 대기 중 오류:",
+        error
+      );
+
+    }
+
+  }
+
+}
 
 
 // ==================== 게임 자동 저장 ====================
 
 async function autoSave(force = false) {
-  if (
-    abandoning ||
-    finishing ||
-    !isLoggedIn() ||
-    isAdmin()
-  ) {
-    return false;
-  }
 
-  const allowedPhases = [
-    "combat",
-    "reward",
-    "shop"
-  ];
-
-  if (!allowedPhases.includes(state.phase)) {
+  if (!canAutoSave()) {
     return false;
   }
 
   const now = Date.now();
+
+
+  // ==================== 자동 저장 주기 ====================
 
   if (
     !force &&
@@ -96,29 +162,100 @@ async function autoSave(force = false) {
 
   lastSaveTime = now;
 
-  const saveTask = saveGame();
 
-  pendingSaves.add(saveTask);
+  // ==================== 최신 저장 요청 등록 ====================
 
-  let success;
+  // 이미 저장이 진행 중이라면 새로운 요청을
+  // 개별적으로 누적하지 않고 최신 상태만 저장한다.
 
-  try {
-    success = await saveTask;
-  } finally {
-    pendingSaves.delete(saveTask);
+  queuedAutoSave = true;
+
+  if (activeAutoSave) {
+    return activeAutoSave;
   }
 
-  if (!success) {
-    console.error("자동 저장 실패");
-  }
 
-  return success;
+  // ==================== 자동 저장 작업 실행 ====================
+
+  const task = Promise.resolve().then(async () => {
+
+    let success = false;
+
+    try {
+
+      while (queuedAutoSave) {
+
+        queuedAutoSave = false;
+
+
+        // 도전 종료 또는 포기 중에는
+        // 추가 저장을 실행하지 않는다.
+
+        if (!canAutoSave()) {
+          break;
+        }
+
+
+        // ==================== 실제 저장 요청 ====================
+
+        try {
+
+          success = await saveGame();
+
+        } catch (error) {
+
+          console.error(
+            "자동 저장 오류:",
+            error
+          );
+
+          success = false;
+
+        }
+
+
+        // ==================== 내부 오류 기록 ====================
+
+        if (!success) {
+
+          console.error(
+            "자동 저장 실패"
+          );
+
+        }
+
+
+        // 저장 도중 새로운 요청이 들어왔으면
+        // 최신 게임 상태를 다시 저장한다.
+        //
+        // state.js에서 개별 저장 요청의
+        // 데이터 고정 및 재시도를 담당한다.
+
+      }
+
+      return success;
+
+    } finally {
+
+      // 저장 작업 완료 후 잠금 해제
+
+      activeAutoSave = null;
+
+    }
+
+  });
+
+  activeAutoSave = task;
+
+  return task;
+
 }
 
 
 // ==================== 클래스 선택 ====================
 
 function selectClass(classKey) {
+
   if (
     initializing ||
     state.phase !== "setup"
@@ -132,33 +269,46 @@ function selectClass(classKey) {
     return;
   }
 
+  resetAutoSaveState();
+
   clearLogs();
 
   const classData = getClass(classKey);
 
-  addLog(`${classData.name} 클래스를 선택했습니다.`);
-  addLog("초기 능력치를 확정해주세요.");
+  addLog(
+    `${classData.name} 클래스를 선택했습니다.`
+  );
+
+  addLog(
+    "초기 능력치를 확정해주세요."
+  );
 
   renderAll();
+
 }
 
 
 // ==================== 초기 스탯 리롤 ====================
 
 function handleStatReroll() {
+
   if (!rerollStats()) {
     return;
   }
 
-  addLog("초기 능력치를 다시 추첨했습니다.");
+  addLog(
+    "초기 능력치를 다시 추첨했습니다."
+  );
 
   renderAll();
+
 }
 
 
 // ==================== 초기 스탯 확정 ====================
 
 function handleStatConfirm() {
+
   if (!confirmStats()) {
     return;
   }
@@ -173,14 +323,18 @@ function handleStatConfirm() {
     "success"
   );
 
+
   // 초기 패시브 선택 단계는 저장하지 않음
+
   renderAll();
+
 }
 
 
 // ==================== 전투 시작 ====================
 
 function beginCombat() {
+
   if (state.phase !== "combat") {
     return;
   }
@@ -192,16 +346,20 @@ function beginCombat() {
   renderAll();
 
   startBattle(handleBattleEvents);
+
 }
 
 
 // ==================== 전투 이벤트 처리 ====================
 
 function handleBattleEvents(events) {
+
   let battleEnded = false;
+
   let forceSave = false;
 
   for (const event of events) {
+
     if (!event) {
       continue;
     }
@@ -210,7 +368,9 @@ function handleBattleEvents(events) {
 
     switch (event.type) {
 
-      // 일반 전투 효과
+
+      // ==================== 일반 전투 효과 ====================
+
       case "lifesteal":
       case "reflection":
       case "counterAttack":
@@ -222,22 +382,29 @@ function handleBattleEvents(events) {
       case "damageReduction":
       case "guard":
       case "damageNullified":
+
         break;
 
 
-      // 불사의 증표
+      // ==================== 불사의 증표 ====================
+
       case "revive":
+
         forceSave = true;
+
         break;
 
 
       // ==================== 전투 승리 ====================
 
       case "win": {
+
         battleEnded = true;
 
-        // 마지막 클리어 시점의 빌드 저장
-        // 관리자는 스냅샷 및 리더보드 저장 제외
+
+        // 마지막 클리어 시점의 빌드 저장.
+        // 관리자는 스냅샷 및 리더보드 저장 제외.
+
         const snapshot =
           isLoggedIn() && !isAdmin()
             ? captureLeaderboardSnapshot()
@@ -251,6 +418,7 @@ function handleBattleEvents(events) {
         // ==================== 실시간 리더보드 갱신 ====================
 
         if (snapshot) {
+
           const currentPlayer = state.player;
 
           saveRun(
@@ -260,12 +428,14 @@ function handleBattleEvents(events) {
           ).then(result => {
 
             if (!result.success) {
+
               console.warn(
                 "최고 기록 갱신 실패:",
                 result.message
               );
 
               return;
+
             }
 
             if (
@@ -273,21 +443,27 @@ function handleBattleEvents(events) {
               !abandoning &&
               state.player === currentPlayer
             ) {
+
               addLog(
                 result.message,
                 "success"
               );
+
             }
 
           }).catch(error => {
+
             console.error(
               "리더보드 갱신 오류:",
               error
             );
+
           });
+
         }
 
         break;
+
       }
 
 
@@ -295,6 +471,7 @@ function handleBattleEvents(events) {
 
       case "lose":
       case "victory":
+
         battleEnded = true;
 
         if (
@@ -302,33 +479,47 @@ function handleBattleEvents(events) {
           isLoggedIn() &&
           !isAdmin()
         ) {
+
           captureLeaderboardSnapshot();
+
         }
 
         finishRun();
 
         break;
+
     }
+
   }
 
 
   // ==================== 전투 화면 갱신 ====================
 
   if (!battleEnded) {
+
     if (forceSave) {
+
       renderAll();
+
       autoSave(true);
+
     } else {
+
       renderCombat();
+
       autoSave();
+
     }
+
   }
+
 }
 
 
 // ==================== 최대 생명력 소진 처리 ====================
 
 function handleFatalHpLoss() {
+
   if (!state.player) {
     return false;
   }
@@ -343,7 +534,9 @@ function handleFatalHpLoss() {
   stopBattle();
 
   state.player.hp = 0;
+
   state.phase = "dead";
+
   state.rewards = [];
 
   addLog(
@@ -359,12 +552,14 @@ function handleFatalHpLoss() {
   finishRun();
 
   return true;
+
 }
 
 
 // ==================== 보상 선택 ====================
 
 function selectReward(rewardId) {
+
   if (
     initializing ||
     abandoning ||
@@ -374,7 +569,9 @@ function selectReward(rewardId) {
     return;
   }
 
-  // 실제 제시된 보상인지 확인
+
+  // ==================== 실제 제시된 보상 확인 ====================
+
   const offered = state.rewards.some(
     reward => reward.id === rewardId
   );
@@ -386,10 +583,18 @@ function selectReward(rewardId) {
   let reward;
 
   try {
-    reward = applyReward(state, rewardId);
+
+    reward = applyReward(
+      state,
+      rewardId
+    );
 
   } catch (error) {
-    console.error("보상 획득 오류:", error);
+
+    console.error(
+      "보상 획득 오류:",
+      error
+    );
 
     addLog(
       error.message || "보상 획득에 실패했습니다.",
@@ -397,12 +602,14 @@ function selectReward(rewardId) {
     );
 
     return;
+
   }
 
 
   // ==================== 특수 아이템 획득 ====================
 
   if (reward.type === "special") {
+
     addLog(
       `[특수 아이템] ${reward.title} 획득!`,
       "success"
@@ -419,8 +626,10 @@ function selectReward(rewardId) {
     );
 
 
-    // 오만의 왕관 최초 획득
+    // ==================== 오만의 왕관 최초 획득 ====================
+
     if (reward.crownAcquired) {
+
       addLog(
         "오만의 왕관이 즉시 최대 중첩에 도달했습니다.",
         "success"
@@ -435,24 +644,30 @@ function selectReward(rewardId) {
         "클래스 패시브는 정상적으로 유지됩니다.",
         "normal"
       );
+
     }
 
 
-    // 오만의 왕관 보유 중 아이템 획득
+    // ==================== 왕관 보유 중 아이템 획득 ====================
+
     if (reward.disabled) {
+
       addLog(
         "획득한 아이템은 오만의 왕관 성장에 기여합니다.",
         "success"
       );
+
     }
 
 
-    // 최대 생명력 변경 로그
+    // ==================== 최대 생명력 변경 로그 ====================
+
     if (
       Number.isFinite(reward.beforeMaxHp) &&
       Number.isFinite(reward.afterMaxHp) &&
       reward.beforeMaxHp !== reward.afterMaxHp
     ) {
+
       const increased =
         reward.afterMaxHp > reward.beforeMaxHp;
 
@@ -461,11 +676,14 @@ function selectReward(rewardId) {
         ` → ${reward.afterMaxHp}`,
         increased ? "success" : "danger"
       );
+
     }
 
   } else {
 
-    // 일반 보상 획득
+
+    // ==================== 일반 보상 획득 ====================
+
     addLog(
       `${reward.title} 획득!`,
       "success"
@@ -481,25 +699,31 @@ function selectReward(rewardId) {
     state.phase === "dead" ||
     getMaxHp(state) <= 0
   ) {
+
     handleFatalHpLoss();
+
     return;
+
   }
 
 
   // ==================== 상점 단계 진입 ====================
 
   state.phase = "shop";
+
   state.rewards = [];
 
   renderAll();
 
   autoSave(true);
+
 }
 
 
 // ==================== 보상 리롤 ====================
 
 function handleRewardReroll() {
+
   if (
     initializing ||
     abandoning ||
@@ -519,38 +743,57 @@ function handleRewardReroll() {
   renderAll();
 
   autoSave(true);
+
 }
 
 
 // ==================== 일반 상품 구매 ====================
 
 function handleItemPurchase(itemId) {
-  const result = buyItem(state, itemId);
+
+  const result = buyItem(
+    state,
+    itemId
+  );
 
   if (!result.success) {
-    addLog(result.message, "danger");
+
+    addLog(
+      result.message,
+      "danger"
+    );
+
     return;
+
   }
 
-  addLog(result.message, "success");
+  addLog(
+    result.message,
+    "success"
+  );
 
   if (
     state.phase === "dead" ||
     getMaxHp(state) <= 0
   ) {
+
     handleFatalHpLoss();
+
     return;
+
   }
 
   renderAll();
 
   autoSave(true);
+
 }
 
 
 // ==================== 패시브 강화 ====================
 
 function handlePassiveUpgrade(passiveId) {
+
   if (
     initializing ||
     abandoning ||
@@ -568,12 +811,14 @@ function handlePassiveUpgrade(passiveId) {
   );
 
   if (!passive) {
+
     addLog(
       "존재하지 않는 패시브입니다.",
       "danger"
     );
 
     return;
+
   }
 
   const beforeLevel = getPassiveLevel(
@@ -581,39 +826,51 @@ function handlePassiveUpgrade(passiveId) {
     passiveId
   );
 
-  // 최대 레벨 확인
+
+  // ==================== 최대 레벨 확인 ====================
+
   if (beforeLevel >= MAX_PASSIVE_LEVEL) {
+
     addLog(
       "이미 최대 레벨에 도달한 패시브입니다.",
       "danger"
     );
 
     return;
+
   }
 
-  // 패시브 포인트 확인
+
+  // ==================== 패시브 포인트 확인 ====================
+
   if (state.passivePoints <= 0) {
+
     addLog(
       "패시브 포인트가 부족합니다.",
       "danger"
     );
 
     return;
+
   }
 
-  // 패시브 강화 적용
+
+  // ==================== 패시브 강화 적용 ====================
+
   const success = upgradePassive(
     passiveId,
     state
   );
 
   if (!success) {
+
     addLog(
       "패시브 강화에 실패했습니다.",
       "danger"
     );
 
     return;
+
   }
 
   const afterLevel = getPassiveLevel(
@@ -632,38 +889,50 @@ function handlePassiveUpgrade(passiveId) {
     "normal"
   );
 
-  // 최대 레벨 달성
+
+  // ==================== 최대 레벨 달성 ====================
+
   if (afterLevel >= MAX_PASSIVE_LEVEL) {
+
     addLog(
       `${passive.name} 최대 레벨 달성!`,
       "success"
     );
+
   }
 
-  // 최대 생명력 소진 확인
+
+  // ==================== 최대 생명력 소진 확인 ====================
+
   if (
     state.phase === "dead" ||
     getMaxHp(state) <= 0
   ) {
+
     handleFatalHpLoss();
+
     return;
+
   }
 
   renderAll();
 
-  // 초기 패시브 선택 완료 후 첫 전투 시작 버튼 활성화
-  // 아직 몬스터가 없으므로 이 단계에서는 저장하지 않음
+
+  // 초기 패시브 선택 단계에서는 저장하지 않음.
+
   if (state.phase === "passiveSetup") {
     return;
   }
 
   autoSave(true);
+
 }
 
 
 // ==================== 첫 전투 시작 및 다음 층 진입 ====================
 
 function handleNextFloor() {
+
   if (
     initializing ||
     abandoning ||
@@ -672,11 +941,20 @@ function handleNextFloor() {
     return;
   }
 
-  // 초기 패시브 선택 화면의 첫 전투 시작 버튼
+
+  // ==================== 첫 전투 시작 ====================
+
   if (state.phase === "passiveSetup") {
+
     if (state.passivePoints !== 0) {
-      addLog("초기 패시브를 먼저 선택해주세요.", "danger");
+
+      addLog(
+        "초기 패시브를 먼저 선택해주세요.",
+        "danger"
+      );
+
       return;
+
     }
 
     if (!beginFirstCombat()) {
@@ -684,11 +962,16 @@ function handleNextFloor() {
     }
 
     autoSave(true);
+
     beginCombat();
+
     return;
+
   }
 
-  // 기존 상점의 다음 층 진입 버튼
+
+  // ==================== 다음 층 진입 ====================
+
   if (state.phase !== "shop") {
     return;
   }
@@ -697,8 +980,11 @@ function handleNextFloor() {
     state.player &&
     getMaxHp(state) <= 0
   ) {
+
     handleFatalHpLoss();
+
     return;
+
   }
 
   if (!advanceFloor()) {
@@ -708,12 +994,14 @@ function handleNextFloor() {
   autoSave(true);
 
   beginCombat();
+
 }
 
 
 // ==================== 도전 종료 ====================
 
 async function finishRun() {
+
   if (finishing) {
     return;
   }
@@ -732,38 +1020,56 @@ async function finishRun() {
   DOM.restart.disabled = true;
 
   try {
+
     renderAll();
 
 
-    // 관리자 기록 저장 제외
+    // ==================== 관리자 기록 저장 제외 ====================
+
     if (isAdmin()) {
+
       renderSaveStatus(
         "관리자 계정의 도전 기록은 저장되지 않습니다."
       );
 
       return;
+
     }
 
 
-    // 마지막으로 클리어한 층과 빌드
+    // ==================== 마지막 클리어 기록 ====================
+
     const highestFloor = getHighestFloor();
+
     const snapshot = state.leaderboardSnapshot;
 
 
-    // 비로그인 사용자
+    // ==================== 비로그인 사용자 ====================
+
     if (!isLoggedIn()) {
+
       renderSaveStatus(
         "로그인하면 도전 기록을 저장할 수 있습니다."
       );
 
       return;
+
     }
 
 
-    // 기존 자동 저장 완료 대기
-    await Promise.allSettled([...pendingSaves]);
+    // ==================== 기존 자동 저장 완료 대기 ====================
 
-    renderSaveStatus("도전 기록 저장 중...");
+    // 추가 자동 저장은 중지하고
+    // 현재 실행 중인 저장 요청만 완료될 때까지 기다린다.
+    //
+    // 저장 데이터 삭제 이후 이전 저장 요청이
+    // 다시 실행되는 것을 방지한다.
+
+    await waitForAutoSave();
+
+    renderSaveStatus(
+      "도전 기록 저장 중..."
+    );
 
     let message;
 
@@ -774,6 +1080,7 @@ async function finishRun() {
       highestFloor > 0 &&
       snapshot?.floor === highestFloor
     ) {
+
       const result = await saveRun(
         snapshot.floor,
         snapshot.classKey,
@@ -804,12 +1111,18 @@ async function finishRun() {
     }
 
 
-    // 종료된 도전 저장 데이터 삭제
+    // ==================== 종료된 도전 데이터 삭제 ====================
+
     const deleted = await deleteSave();
 
     if (!deleted) {
-      message += " 기존 진행 데이터 삭제에 실패했습니다.";
+
+      message +=
+        " 기존 진행 데이터 삭제에 실패했습니다.";
+
     }
+
+    resetAutoSaveState();
 
     renderSaveStatus(message);
 
@@ -831,12 +1144,14 @@ async function finishRun() {
     DOM.restart.disabled = false;
 
   }
+
 }
 
 
 // ==================== 도전 포기 ====================
 
 async function abandonRun() {
+
   if (
     abandoning ||
     finishing ||
@@ -857,16 +1172,23 @@ async function abandonRun() {
     return;
   }
 
-  // 사용자 확인
+
+  // ==================== 사용자 확인 ====================
+
   const confirmed = window.confirm(
+
     "현재 도전을 포기하시겠습니까?\n\n" +
+
     "능력치, 골드, 패시브 레벨, 패시브 포인트, " +
+
     "특수 아이템이 초기화됩니다.\n" +
+
     (
       isAdmin()
         ? "관리자 기록은 저장되지 않습니다."
         : "리더보드 최고 기록은 유지됩니다."
     )
+
   );
 
   if (!confirmed) {
@@ -876,32 +1198,50 @@ async function abandonRun() {
   abandoning = true;
 
   const previousPhase = state.phase;
-  const gameSection = document.getElementById("game");
 
-  // 게임 조작 잠금
+  const gameSection =
+    document.getElementById("game");
+
+  let abandonFailed = false;
+
+
+  // ==================== 게임 조작 잠금 ====================
+
   if (gameSection) {
+
     gameSection.inert = true;
+
   }
 
   stopBattle();
 
   try {
 
-    // 진행 중인 자동 저장 완료 대기
-    await Promise.allSettled([...pendingSaves]);
+
+    // ==================== 자동 저장 완료 대기 ====================
+
+    await waitForAutoSave();
 
 
     // ==================== 일반 사용자 기록 처리 ====================
 
-    if (isLoggedIn() && !isAdmin()) {
+    if (
+      isLoggedIn() &&
+      !isAdmin()
+    ) {
+
       const highestFloor = getHighestFloor();
+
       const snapshot = state.leaderboardSnapshot;
 
-      // 마지막 클리어 당시의 빌드로 저장
+
+      // ==================== 마지막 클리어 기록 저장 ====================
+
       if (
         highestFloor > 0 &&
         snapshot?.floor === highestFloor
       ) {
+
         const result = await saveRun(
           snapshot.floor,
           snapshot.classKey,
@@ -909,21 +1249,29 @@ async function abandonRun() {
         );
 
         if (!result.success) {
+
           throw new Error(
             result.message ||
             "최고 기록 저장에 실패했습니다."
           );
+
         }
+
       }
 
-      // 현재 진행 데이터 삭제
+
+      // ==================== 현재 진행 데이터 삭제 ====================
+
       const deleted = await deleteSave();
 
       if (!deleted) {
+
         throw new Error(
           "저장 데이터 삭제에 실패했습니다."
         );
+
       }
+
     }
 
 
@@ -931,13 +1279,13 @@ async function abandonRun() {
 
     resetState();
 
+    resetAutoSaveState();
+
     clearLogs();
 
     DOM.battleEffects?.replaceChildren();
 
     renderSaveStatus("");
-
-    lastSaveTime = 0;
 
     renderAll();
 
@@ -946,9 +1294,13 @@ async function abandonRun() {
       "normal"
     );
 
-    console.log("[도전 포기] 초기화 완료");
+    console.log(
+      "[도전 포기] 초기화 완료"
+    );
 
   } catch (error) {
+
+    abandonFailed = true;
 
     console.error(
       "도전 포기 처리 오류:",
@@ -960,12 +1312,16 @@ async function abandonRun() {
       error.message
     );
 
-    // 실패 시 기존 전투 재개
+
+    // ==================== 실패 시 기존 전투 재개 ====================
+
     if (
       previousPhase === "combat" &&
       state.phase === "combat"
     ) {
+
       startBattle(handleBattleEvents);
+
     }
 
     renderAll();
@@ -975,17 +1331,34 @@ async function abandonRun() {
     abandoning = false;
 
     if (gameSection) {
+
       gameSection.inert = false;
+
+    }
+
+
+    // 도전 포기에 실패한 경우 현재 진행 상태를
+    // 다시 저장하여 기존 도전을 유지한다.
+
+    if (abandonFailed && canAutoSave()) {
+
+      autoSave(true);
+
     }
 
   }
+
 }
 
 
 // ==================== 새로운 도전 ====================
 
 function restartGame() {
-  if (finishing || abandoning) {
+
+  if (
+    finishing ||
+    abandoning
+  ) {
     return;
   }
 
@@ -1000,21 +1373,23 @@ function restartGame() {
 
   resetState();
 
+  resetAutoSaveState();
+
   clearLogs();
 
   DOM.battleEffects?.replaceChildren();
 
   renderSaveStatus("");
 
-  lastSaveTime = 0;
-
   renderAll();
+
 }
 
 
 // ==================== 선택 버튼 이벤트 ====================
 
 function handleChoiceClick(event) {
+
   if (
     initializing ||
     abandoning ||
@@ -1027,28 +1402,39 @@ function handleChoiceClick(event) {
     "button[data-action]"
   );
 
-  if (!button || button.disabled) {
+  if (
+    !button ||
+    button.disabled
+  ) {
     return;
   }
 
   const action = button.dataset.action;
+
   const id = button.dataset.id;
 
   switch (action) {
 
     case "reward":
+
       selectReward(id);
+
       break;
 
     case "buy-item":
+
       handleItemPurchase(id);
+
       break;
 
     case "upgrade-passive":
+
       handlePassiveUpgrade(id);
+
       break;
 
   }
+
 }
 
 
@@ -1056,78 +1442,110 @@ function handleChoiceClick(event) {
 
 function bindEvents() {
 
-  // 클래스 선택
-  DOM.classList.addEventListener("click", event => {
-    const button = event.target.closest(
-      "button[data-class]"
-    );
 
-    if (!button || button.disabled) {
-      return;
+  // ==================== 클래스 선택 ====================
+
+  DOM.classList.addEventListener(
+    "click",
+    event => {
+
+      const button = event.target.closest(
+        "button[data-class]"
+      );
+
+      if (
+        !button ||
+        button.disabled
+      ) {
+        return;
+      }
+
+      selectClass(
+        button.dataset.class
+      );
+
     }
+  );
 
-    selectClass(button.dataset.class);
-  });
 
-  // 초기 스탯 리롤
+  // ==================== 초기 스탯 리롤 ====================
+
   DOM.rerollStats.addEventListener(
     "click",
     handleStatReroll
   );
 
-  // 초기 스탯 확정
+
+  // ==================== 초기 스탯 확정 ====================
+
   DOM.confirmStats.addEventListener(
     "click",
     handleStatConfirm
   );
 
-  // 보상 선택
+
+  // ==================== 보상 선택 ====================
+
   DOM.rewards.addEventListener(
     "click",
     handleChoiceClick
   );
 
-  // 보상 리롤
+
+  // ==================== 보상 리롤 ====================
+
   DOM.rerollRewards.addEventListener(
     "click",
     handleRewardReroll
   );
 
-  // 일반 상점
+
+  // ==================== 일반 상점 ====================
+
   DOM.shopItems.addEventListener(
     "click",
     handleChoiceClick
   );
 
-  // 패시브 강화
+
+  // ==================== 패시브 강화 ====================
+
   DOM.passives.addEventListener(
     "click",
     handleChoiceClick
   );
 
-  // 첫 전투 시작 및 다음 층 진입
+
+  // ==================== 첫 전투 시작 및 다음 층 진입 ====================
+
   DOM.nextFloor.addEventListener(
     "click",
     handleNextFloor
   );
 
-  // 새로운 도전
+
+  // ==================== 새로운 도전 ====================
+
   DOM.restart.addEventListener(
     "click",
     restartGame
   );
 
-  // 도전 포기
+
+  // ==================== 도전 포기 ====================
+
   DOM.abandonRun?.addEventListener(
     "click",
     abandonRun
   );
+
 }
 
 
 // ==================== 관리자 모드 초기화 ====================
 
 async function initializeAdmin() {
+
   if (!isAdmin()) {
     return;
   }
@@ -1139,21 +1557,30 @@ async function initializeAdmin() {
   bindAdminControls({
 
     canControl: () => (
+
       !initializing &&
+
       !abandoning &&
+
       !finishing
+
     ),
 
     onFloorChanged: beginCombat
 
   });
+
 }
 
 
 // ==================== 저장된 게임 복구 ====================
 
 async function restoreGame() {
-  if (!isLoggedIn() || isAdmin()) {
+
+  if (
+    !isLoggedIn() ||
+    isAdmin()
+  ) {
     return false;
   }
 
@@ -1162,6 +1589,8 @@ async function restoreGame() {
   if (!restored) {
     return false;
   }
+
+  resetAutoSaveState();
 
   addLog(
     "저장된 도전을 불러왔습니다.",
@@ -1173,32 +1602,42 @@ async function restoreGame() {
   );
 
   if (state.passivePoints > 0) {
+
     addLog(
       `보유 패시브 포인트: ${state.passivePoints}`
     );
+
   }
 
   renderAll();
 
-  // 전투 도중 저장한 경우
+
+  // ==================== 전투 도중 저장한 경우 ====================
+
   if (state.phase === "combat") {
+
     beginCombat();
+
   }
 
   return true;
+
 }
 
 
 // ==================== 게임 초기화 ====================
 
 async function initializeGame() {
+
   renderAll();
 
   const classButtons =
     DOM.classList.querySelectorAll("button");
 
   classButtons.forEach(button => {
+
     button.disabled = true;
+
   });
 
   try {
@@ -1221,12 +1660,15 @@ async function initializeGame() {
     bindEvents();
 
     classButtons.forEach(button => {
+
       button.disabled = false;
+
     });
 
     renderAll();
 
   }
+
 }
 
 
