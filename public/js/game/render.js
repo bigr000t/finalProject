@@ -1,3 +1,4 @@
+
 "use strict";
 
 import {
@@ -144,8 +145,8 @@ const visualState = {
 
 const activeAnimations = new WeakMap();
 
-// 기존 다음 층 버튼의 라벨 보존
-const nextFloorLabel = DOM.nextFloor?.textContent || "다음 층";
+const nextFloorLabel =
+  DOM.nextFloor?.textContent || "다음 층";
 
 
 // ==================== 진행 상태 이름 ====================
@@ -267,7 +268,6 @@ function shakeArena(
   duration = VISUAL_CONFIG.shakeDuration,
   strength = 3
 ) {
-
   if (prefersReducedMotion()) {
     return;
   }
@@ -295,7 +295,6 @@ function shakeArena(
 // ==================== 체력 바 출력 ====================
 
 function renderHpBar(element, hp, maxHp) {
-
   const ratio = maxHp > 0
     ? hp / maxHp
     : 0;
@@ -312,7 +311,6 @@ function renderHpBar(element, hp, maxHp) {
 // ==================== 기본 진행 정보 출력 ====================
 
 export function renderProgress() {
-
   DOM.floor.textContent = `${state.floor}층`;
 
   DOM.status.textContent =
@@ -369,7 +367,6 @@ const ENEMY_IMAGES = {
 // ==================== 층별 배경 조회 ====================
 
 export function getBattleBackground(floor) {
-
   const localFloor = ((floor - 1) % 200) + 1;
 
   if (localFloor === 100) {
@@ -399,7 +396,6 @@ export function getBattleBackground(floor) {
 // ==================== 전투 배경 출력 ====================
 
 export function renderBackground() {
-
   const arena = document.querySelector(".fighters");
 
   if (!arena) {
@@ -412,21 +408,19 @@ export function renderBackground() {
     `url('/images/${background}')`;
 
 
-  // ==================== 웹 전체 배경 동기화 ====================
+  // 웹 전체 배경 동기화
 
   if (document.body.dataset.worldBackground !== background) {
-
     document.body.dataset.worldBackground = background;
 
     document.body.style.setProperty(
       "--world-background",
       backgroundUrl
     );
-
   }
 
 
-  // ==================== 기존 전투 배경 ====================
+  // 기존 전투 배경
 
   if (arena.dataset.background === background) {
     return;
@@ -435,8 +429,8 @@ export function renderBackground() {
   arena.dataset.background = background;
 
   arena.style.backgroundImage = backgroundUrl;
-
 }
+
 
 // ==================== 캐릭터 이미지 출력 ====================
 
@@ -446,7 +440,6 @@ function renderAvatar(
   name,
   fallback = ""
 ) {
-
   if (!element) {
     return;
   }
@@ -456,32 +449,46 @@ function renderAvatar(
     return;
   }
 
-  let sprite = element.querySelector(
+  const currentSprite = element.querySelector(
     "img.battle-sprite"
   );
 
-  if (!sprite) {
 
-    sprite = document.createElement("img");
+  // 동일한 이미지는 기존 요소를 그대로 유지.
+  // 전투 틱마다 이미지가 재생성되는 것을 방지.
 
-    sprite.className = "battle-sprite";
-    sprite.draggable = false;
-
-    element.replaceChildren(sprite);
+  if (
+    currentSprite &&
+    currentSprite.getAttribute("src") === image
+  ) {
+    currentSprite.alt = name;
+    return;
   }
 
-  if (sprite.getAttribute("src") !== image) {
-    sprite.src = image;
-  }
+
+  // 이미지 경로가 변경된 경우 새로운 이미지 요소 생성.
+  //
+  // 이전 이미지 요소의 src만 변경하면
+  // 새 이미지가 로딩되는 동안 이전 이미지가
+  // 화면에 남을 수 있으므로 요소 자체를 교체한다.
+
+  const sprite = document.createElement("img");
+
+  sprite.className = "battle-sprite";
+
+  sprite.draggable = false;
 
   sprite.alt = name;
+
+  sprite.src = image;
+
+  element.replaceChildren(sprite);
 }
 
 
 // ==================== 전투 효과 팝업 ====================
 
 function showDamagePopup(event) {
-
   const effects = DOM.battleEffects;
 
   if (!effects) {
@@ -497,7 +504,8 @@ function showDamagePopup(event) {
 
   switch (event.type) {
 
-    // ==================== 흡혈의 반지 ====================
+
+    // 흡혈의 반지
 
     case "lifesteal":
 
@@ -511,13 +519,12 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 빛나는 칼날 ====================
+    // 빛나는 칼날
 
     case "shiningBlade":
 
       target = DOM.enemyAvatar;
       text = `빛나는 칼날 ${event.damage}`;
-      // 기존 피해 팝업 스타일 재사용 (CSS 추가 불필요)
       popupType = "reflection shining-blade";
 
       offsetX = 35;
@@ -526,7 +533,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 가시 장갑 ====================
+    // 가시 장갑
 
     case "reflection":
 
@@ -540,7 +547,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 전사 : 응징 ====================
+    // 전사 : 응징
 
     case "counterAttack":
 
@@ -554,10 +561,7 @@ function showDamagePopup(event) {
       break;
 
 
-
-
-
-    // ==================== 불사의 증표 ====================
+    // 불사의 증표
 
     case "revive":
 
@@ -570,7 +574,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 피해 감소 ====================
+    // 피해 감소
 
     case "damageReduction":
 
@@ -584,7 +588,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 수호자의 망토 ====================
+    // 수호자의 망토
 
     case "guard":
 
@@ -598,7 +602,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 피해 무효화 ====================
+    // 피해 무효화
 
     case "damageNullified":
 
@@ -611,7 +615,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 도적 : 연격 ====================
+    // 도적 : 연격
 
     case "extraAttack":
 
@@ -624,7 +628,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 마법사 : 마력 폭발 ====================
+    // 마법사 : 마력 폭발
 
     case "magicBurst":
 
@@ -642,7 +646,7 @@ function showDamagePopup(event) {
       break;
 
 
-    // ==================== 일반 공격 ====================
+    // 일반 공격
 
     default:
 
@@ -666,7 +670,6 @@ function showDamagePopup(event) {
       break;
   }
 
-
   if (!target) {
     return;
   }
@@ -684,8 +687,6 @@ function showDamagePopup(event) {
   const popup = document.createElement("div");
 
   popup.className = "damage-popup";
-
-  // 여러 CSS 클래스 동시 적용 가능
 
   if (popupType) {
     popup.classList.add(
@@ -726,13 +727,21 @@ function showDamagePopup(event) {
 
 // ==================== 마력 폭발 연출 ====================
 
-function playMagicBurstEffect(hitCount = 1, totalDuration = VISUAL_CONFIG.magicBurstDuration) {
+function playMagicBurstEffect(
+  hitCount = 1,
+  totalDuration = VISUAL_CONFIG.magicBurstDuration
+) {
   if (prefersReducedMotion()) return;
 
   const target = DOM.enemyAvatar;
+
   if (!target || visualState.enemyDead) return;
 
-  const count = Math.max(1, Math.min(6, Math.floor(hitCount)));
+  const count = Math.max(
+    1,
+    Math.min(6, Math.floor(hitCount))
+  );
+
   const duration = Math.min(
     VISUAL_CONFIG.magicBurstDuration,
     Number.isFinite(totalDuration) && totalDuration > 0
@@ -740,32 +749,60 @@ function playMagicBurstEffect(hitCount = 1, totalDuration = VISUAL_CONFIG.magicB
       : VISUAL_CONFIG.magicBurstDuration
   );
 
-  const frames = [{ filter: "none", transform: "translateX(0)" }];
+  const frames = [
+    {
+      filter: "none",
+      transform: "translateX(0)"
+    }
+  ];
+
   for (let i = 0; i < count; i++) {
     frames.push(
-      { filter: "brightness(2) drop-shadow(0 0 15px #ac68ff)", transform: "translateX(6px)" },
-      { filter: "none", transform: "translateX(0)" }
+      {
+        filter: "brightness(2) drop-shadow(0 0 15px #ac68ff)",
+        transform: "translateX(6px)"
+      },
+      {
+        filter: "none",
+        transform: "translateX(0)"
+      }
     );
   }
 
   const enemy = state.enemy;
-  const animation = playAnimation(target, frames, {
-    duration,
-    easing: "linear"
-  });
+
+  const animation = playAnimation(
+    target,
+    frames,
+    {
+      duration,
+      easing: "linear"
+    }
+  );
+
   if (!animation) return;
 
-  // 사망 애니메이션이 마지막 마력 폭발을 즉시 끊지 않도록
-  // 연출 종료 후 사망 처리. 실제 전투 판정은 이미 완료된 상태.
+
+  // 마력 폭발 연출 완료 후 몬스터 사망 연출 실행
+
   const burst = { animation, enemy };
+
   visualState.magicBurstAnimation = burst;
+
   const finish = () => {
+
     if (visualState.magicBurstAnimation !== burst) return;
+
     visualState.magicBurstAnimation = null;
-    if (state.enemy === enemy && enemy?.currentHp === 0) {
+
+    if (
+      state.enemy === enemy &&
+      enemy?.currentHp === 0
+    ) {
       playEnemyDeathEffect();
     }
   };
+
   animation.finished.then(finish, finish);
 }
 
@@ -773,7 +810,6 @@ function playMagicBurstEffect(hitCount = 1, totalDuration = VISUAL_CONFIG.magicB
 // ==================== 수호자의 망토 방어 연출 ====================
 
 function playGuardEffect(event) {
-
   if (prefersReducedMotion()) {
     return;
   }
@@ -825,7 +861,6 @@ function playGuardEffect(event) {
 // ==================== 일반 공격 애니메이션 ====================
 
 function playAttackEffect(event) {
-
   if (prefersReducedMotion()) {
     return;
   }
@@ -854,10 +889,9 @@ function playAttackEffect(event) {
   const effect = event.effect || {};
 
 
-  // ==================== 공격자 전진 및 복귀 ====================
+  // 공격자 전진 및 복귀
 
   if (!attackerDead) {
-
     playAnimation(
       attacker,
       [
@@ -880,17 +914,13 @@ function playAttackEffect(event) {
   }
 
 
-  // ==================== 피격 대상 넉백 및 점멸 ====================
-
-  // 방어 발동 시 별도의 방어 애니메이션 사용
-  // 피해 무효화 시 기존 피격 넉백을 생략
+  // 피격 대상 넉백 및 점멸
 
   if (
     !targetDead &&
     !event.guarded &&
     !event.damageNullified
   ) {
-
     playAnimation(
       target,
       [
@@ -922,13 +952,12 @@ function playAttackEffect(event) {
   }
 
 
-  // ==================== 치명타 화면 진동 ====================
+  // 치명타 화면 진동
 
   if (
     event.critical &&
     !event.damageNullified
   ) {
-
     shakeArena(
       effect.shakeDuration ||
       VISUAL_CONFIG.shakeDuration,
@@ -941,7 +970,6 @@ function playAttackEffect(event) {
 // ==================== 일반 몬스터 등장 ====================
 
 function playEnemySpawnEffect() {
-
   if (prefersReducedMotion()) {
     return;
   }
@@ -973,7 +1001,6 @@ function playEnemySpawnEffect() {
 // ==================== 보스 몬스터 등장 ====================
 
 function playBossSpawnEffect() {
-
   if (prefersReducedMotion()) {
     return;
   }
@@ -1009,8 +1036,10 @@ function playBossSpawnEffect() {
 // ==================== 몬스터 사망 ====================
 
 function playEnemyDeathEffect() {
-
-  if (visualState.magicBurstAnimation?.enemy === state.enemy && state.enemy) {
+  if (
+    visualState.magicBurstAnimation?.enemy === state.enemy &&
+    state.enemy
+  ) {
     return;
   }
 
@@ -1025,14 +1054,15 @@ function playEnemyDeathEffect() {
   const isBoss = Boolean(state.enemy?.isBoss);
 
   if (prefersReducedMotion()) {
-
     stopAnimation(target);
+
     target.style.opacity = "0";
 
     return;
   }
 
   if (isBoss) {
+
 
     // 보스 사망 연출
 
@@ -1074,6 +1104,7 @@ function playEnemyDeathEffect() {
 
   } else {
 
+
     // 일반 및 엘리트 몬스터 사망 연출
 
     playAnimation(
@@ -1111,7 +1142,6 @@ function playEnemyDeathEffect() {
 // ==================== 플레이어 사망 ====================
 
 function playPlayerDeathEffect() {
-
   if (visualState.playerDead) {
     return;
   }
@@ -1121,7 +1151,6 @@ function playPlayerDeathEffect() {
   const target = DOM.playerAvatar;
 
   if (prefersReducedMotion()) {
-
     stopAnimation(target);
 
     target.style.opacity = "0.65";
@@ -1169,7 +1198,6 @@ function playPlayerDeathEffect() {
 // ==================== 불사의 증표 소생 연출 ====================
 
 function playReviveEffect(event) {
-
   const target = DOM.playerAvatar;
 
   if (!target) {
@@ -1230,7 +1258,6 @@ function playReviveEffect(event) {
 // ==================== 반격 및 반사 피해 연출 ====================
 
 function playReflectionEffect() {
-
   if (prefersReducedMotion()) {
     return;
   }
@@ -1273,13 +1300,9 @@ function playReflectionEffect() {
 // ==================== 사망 이벤트 처리 ====================
 
 function playDeathEffect(event) {
-
   if (event.type === "lose") {
-
     playPlayerDeathEffect();
-
   } else if (event.type === "win") {
-
     playEnemyDeathEffect();
   }
 }
@@ -1288,13 +1311,11 @@ function playDeathEffect(event) {
 // ==================== 플레이어 출력 ====================
 
 export function renderPlayer() {
-
   if (
     !state.player ||
     state.phase === "setup" ||
     state.phase === "rolling"
   ) {
-
     resetAvatarVisual(DOM.playerAvatar);
 
     visualState.playerDead = false;
@@ -1305,7 +1326,9 @@ export function renderPlayer() {
       "도전자의 인장",
       "🛡️"
     );
+
     DOM.playerName.textContent = "도전자";
+
     DOM.playerHp.textContent = "HP —";
 
     DOM.playerStats.textContent =
@@ -1327,7 +1350,6 @@ export function renderPlayer() {
     visualState.playerDead &&
     state.player.hp > 0
   ) {
-
     resetAvatarVisual(DOM.playerAvatar);
 
     visualState.playerDead = false;
@@ -1373,17 +1395,17 @@ export function renderPlayer() {
 // ==================== 몬스터 출력 ====================
 
 export function renderEnemy() {
-
   if (
     !state.enemy ||
     state.phase === "setup" ||
     state.phase === "rolling"
   ) {
-
     resetAvatarVisual(DOM.enemyAvatar);
 
     visualState.enemyKey = null;
+
     visualState.enemyDead = false;
+
     visualState.magicBurstAnimation = null;
 
     renderAvatar(
@@ -1398,6 +1420,7 @@ export function renderEnemy() {
     );
 
     DOM.enemyName.textContent = "몬스터";
+
     DOM.enemyHp.textContent = "HP —";
 
     DOM.enemyStats.textContent =
@@ -1421,11 +1444,12 @@ export function renderEnemy() {
     );
 
   if (isNewEnemy) {
-
     resetAvatarVisual(DOM.enemyAvatar);
 
     visualState.enemyKey = enemyKey;
+
     visualState.enemyDead = false;
+
     visualState.magicBurstAnimation = null;
 
     DOM.battleEffects?.replaceChildren();
@@ -1475,7 +1499,6 @@ export function renderEnemy() {
   );
 
   if (enemy.currentHp <= 0) {
-
     playEnemyDeathEffect();
 
     return;
@@ -1485,13 +1508,9 @@ export function renderEnemy() {
   // 엘리트는 일반 등장 연출 사용
 
   if (isNewEnemy) {
-
     if (enemy.isBoss) {
-
       playBossSpawnEffect();
-
     } else {
-
       playEnemySpawnEffect();
     }
   }
@@ -1501,7 +1520,6 @@ export function renderEnemy() {
 // ==================== 초기 스탯 출력 ====================
 
 export function renderStatPreview() {
-
   DOM.statPreview.replaceChildren();
 
   if (
@@ -1554,7 +1572,6 @@ export function renderStatPreview() {
   ];
 
   for (const stat of stats) {
-
     const row = document.createElement("tr");
 
     const values = [
@@ -1565,7 +1582,6 @@ export function renderStatPreview() {
     ];
 
     values.forEach((value, index) => {
-
       const cell = document.createElement("td");
 
       cell.textContent = value;
@@ -1607,13 +1623,14 @@ function createChoiceButton({
   action,
   id
 }) {
-
   const button = document.createElement("button");
 
   button.type = "button";
+
   button.className = "choice-card";
 
   button.dataset.action = action;
+
   button.dataset.id = id;
 
   button.disabled = disabled;
@@ -1632,10 +1649,10 @@ function createChoiceButton({
   );
 
   if (price !== null) {
-
     const cost = document.createElement("span");
 
     cost.className = "item-price";
+
     cost.textContent = price;
 
     button.appendChild(cost);
@@ -1648,7 +1665,6 @@ function createChoiceButton({
 // ==================== 보상 출력 ====================
 
 export function renderRewards() {
-
   DOM.rewards.replaceChildren();
 
   if (state.phase !== "reward") {
@@ -1657,7 +1673,9 @@ export function renderRewards() {
 
   for (const storedReward of state.rewards) {
 
-    // 기존 저장에 남은 보상 설명을 현재 아이템 규칙으로 표시.
+
+    // 기존 보상 설명을 현재 아이템 규칙으로 갱신
+
     const reward = refreshSpecialReward(
       storedReward,
       state.items,
@@ -1665,37 +1683,32 @@ export function renderRewards() {
     );
 
     const button = createChoiceButton({
-
       title: reward.title,
-
       desc: reward.desc,
-
       action: "reward",
-
       id: reward.id
     });
 
 
-    // ==================== 특수 아이템 ====================
+    // 특수 아이템
 
     if (reward.type === "special") {
-
       button.classList.add("special-reward");
 
       const label = document.createElement("span");
 
       label.className = "special-reward-label";
+
       label.textContent = "특수 아이템";
 
       button.prepend(label);
 
 
-      // ==================== 상세 설명 출력 ====================
+      // 상세 설명 출력
 
       const description = button.querySelector("small");
 
       if (description) {
-
         description.style.whiteSpace = "normal";
         description.style.lineHeight = "1.6";
         description.style.overflow = "visible";
@@ -1704,7 +1717,7 @@ export function renderRewards() {
       }
 
 
-      // ==================== 아이템 획득 결과 미리보기 ====================
+      // 아이템 획득 결과 미리보기
 
       const preview = previewSpecialReward(
         state,
@@ -1712,10 +1725,9 @@ export function renderRewards() {
       );
 
 
-      // ==================== 오만의 왕관 ====================
+      // 오만의 왕관
 
       if (reward.itemId === "arroganceCrown") {
-
         button.classList.add("crown-reward");
 
         label.textContent = "특수 아이템 · 즉시 3중첩";
@@ -1723,20 +1735,18 @@ export function renderRewards() {
         label.style.color = "#e6bf65";
 
       } else if (preview?.disabled) {
-
         label.textContent = "왕관 성장 재료";
 
         label.style.color = "#e6bf65";
       }
 
 
-      // ==================== 최대 생명력 변경 미리보기 ====================
+      // 최대 생명력 변경 미리보기
 
       if (
         preview &&
         preview.hpDifference !== 0
       ) {
-
         const hpPreview = document.createElement("small");
 
         hpPreview.className = "reward-hp-preview";
@@ -1758,10 +1768,9 @@ export function renderRewards() {
       }
 
 
-      // ==================== 즉사 경고 ====================
+      // 즉사 경고
 
       if (preview?.fatal) {
-
         button.classList.add("fatal-reward");
 
         button.style.borderColor = "#d95050";
@@ -1803,7 +1812,6 @@ export function renderRewards() {
 // ==================== 일반 상점 출력 ====================
 
 export function renderShop() {
-
   DOM.shopItems.replaceChildren();
 
   if (state.phase !== "shop") {
@@ -1818,14 +1826,12 @@ export function renderShop() {
   const stats = getPlayerStats();
 
   for (const item of items) {
-
     const fullHp = (
       item.type === "heal" &&
       state.player.hp >= stats.hp
     );
 
     const button = createChoiceButton({
-
       title: item.title,
 
       desc: item.desc,
@@ -1842,17 +1848,15 @@ export function renderShop() {
     });
 
 
-    // ==================== 축복받은 성배 ====================
+    // 축복받은 성배
 
     if (
       item.type === "heal" &&
       item.bonusActive
     ) {
-
       const description = button.querySelector("small");
 
       if (description) {
-
         description.style.color = "#86c78b";
 
         description.style.whiteSpace = "normal";
@@ -1866,6 +1870,7 @@ export function renderShop() {
         "🏆 축복받은 성배 적용 중";
 
       bonusLabel.style.color = "#e6bf65";
+
       bonusLabel.style.display = "block";
 
       button.appendChild(bonusLabel);
@@ -1882,6 +1887,7 @@ function getPassiveEffectText(passive, level) {
   if (level === 0) return "미습득";
 
   return passive.effects.map(effect => {
+
     const value = Array.isArray(effect.amounts)
       ? (effect.amounts[level - 1] ?? 0)
       : effect.once === true
@@ -1889,45 +1895,116 @@ function getPassiveEffectText(passive, level) {
         : effect.amount * level;
 
     const percent = formatPercent(value);
+
     const pp = formatPercentPoint(value);
+
     const decimal = formatDecimal(value, 4);
 
     switch (effect.type) {
-      case "percentHp": return `최대 생명력 +${percent}`;
-      case "flatAtk": return `고정 공격력 +${decimal}`;
-      case "percentAtk": return `공격력 +${percent}`;
-      case "percentAtkPenalty": return `상시 공격력 -${percent}`;
-      case "percentAp": return `주문력 +${percent}`;
-      case "percentApPenalty": return `상시 주문력 -${percent}`;
-      case "flatSpd": return `공격 속도 +${decimal}`;
-      case "maxSpdPenalty": return `최대 공격 속도 -${decimal}`;
-      case "flatCrit": return `치명타 확률 +${pp}`;
-      case "critPenalty": return `치명타 확률 -${pp}`;
-      case "critDamageBonus": return `치명타 피해량 +${pp}`;
-      case "critDamagePenalty": return `치명타 피해량 -${pp}`;
-      case "basicAttackDamageBonus": return `기본 공격 피해 +${percent}`;
-      case "counterBaseDamage": return `기본 반격 피해 ${decimal}`;
-      case "counterHpRatio": return `반격 피해: 최대 HP의 ${percent} 추가`;
-      case "counterApRatio": return `반격 피해: AP의 ${percent} 추가`;
-      case "indomitableBaseReduction": return `기본 피해 감소 ${decimal}`;
-      case "indomitableDamageRatio": return `추가 감소: 받는 피해 × AP / max(1, ATK) × ${decimal}`;
-      case "indomitableHpCapRatio": return `총 감소 상한: 최대 HP의 ${percent}`;
-      case "berserkHpThreshold": return `발동 조건: HP ${percent} 이하`;
-      case "lowHpBasicAttackDamageBonus": return `발동 중 기본 공격 피해 +${percent}`;
-      case "lowHpAtkDamageReduction": return `발동 중 고정 피해 감소: ATK의 ${percent}`;
-      case "lowHpDamageReductionCap": return `광전사 감소 상한: 최대 HP의 ${percent}`;
-      case "lastStrikeHpThreshold": return `발동 조건: HP ${percent} 이하`;
-      case "lowHpCritBonus": return `발동 중 치명타 확률 +${pp}`;
-      case "lowHpCritDamageBonus": return `발동 중 치명타 피해량 +${pp}`;
-      case "extraAttackChance": return `추가 공격 확률 +${pp}`;
-      case "apCritBonus": return `치명타 확률: AP × ${pp}`;
-      case "apToAtkRatio": return `AP의 ${percent}만큼 공격력 증가`;
-      case "apSpdBonus": return `공격 속도: AP × ${percent}`;
-      case "attackApBaseDamage": return `타격당 기본 피해 ${decimal}`;
-      case "attackApRatio": return `타격당 AP의 ${percent} 추가 피해`;
-      case "attackApHits": return `추가 타격 ${decimal}회`;
-      default: return "";
+
+      case "percentHp":
+        return `최대 생명력 +${percent}`;
+
+      case "flatAtk":
+        return `고정 공격력 +${decimal}`;
+
+      case "percentAtk":
+        return `공격력 +${percent}`;
+
+      case "percentAtkPenalty":
+        return `상시 공격력 -${percent}`;
+
+      case "percentAp":
+        return `주문력 +${percent}`;
+
+      case "percentApPenalty":
+        return `상시 주문력 -${percent}`;
+
+      case "flatSpd":
+        return `공격 속도 +${decimal}`;
+
+      case "maxSpdPenalty":
+        return `최대 공격 속도 -${decimal}`;
+
+      case "flatCrit":
+        return `치명타 확률 +${pp}`;
+
+      case "critPenalty":
+        return `치명타 확률 -${pp}`;
+
+      case "critDamageBonus":
+        return `치명타 피해량 +${pp}`;
+
+      case "critDamagePenalty":
+        return `치명타 피해량 -${pp}`;
+
+      case "basicAttackDamageBonus":
+        return `기본 공격 피해 +${percent}`;
+
+      case "counterBaseDamage":
+        return `기본 반격 피해 ${decimal}`;
+
+      case "counterHpRatio":
+        return `반격 피해: 최대 HP의 ${percent} 추가`;
+
+      case "counterApRatio":
+        return `반격 피해: AP의 ${percent} 추가`;
+
+      case "indomitableBaseReduction":
+        return `기본 피해 감소 ${decimal}`;
+
+      case "indomitableDamageRatio":
+        return `추가 감소: 받는 피해 × AP / max(1, ATK) × ${decimal}`;
+
+      case "indomitableHpCapRatio":
+        return `총 감소 상한: 최대 HP의 ${percent}`;
+
+      case "berserkHpThreshold":
+        return `발동 조건: HP ${percent} 이하`;
+
+      case "lowHpBasicAttackDamageBonus":
+        return `발동 중 기본 공격 피해 +${percent}`;
+
+      case "lowHpAtkDamageReduction":
+        return `발동 중 고정 피해 감소: ATK의 ${percent}`;
+
+      case "lowHpDamageReductionCap":
+        return `광전사 감소 상한: 최대 HP의 ${percent}`;
+
+      case "lastStrikeHpThreshold":
+        return `발동 조건: HP ${percent} 이하`;
+
+      case "lowHpCritBonus":
+        return `발동 중 치명타 확률 +${pp}`;
+
+      case "lowHpCritDamageBonus":
+        return `발동 중 치명타 피해량 +${pp}`;
+
+      case "extraAttackChance":
+        return `추가 공격 확률 +${pp}`;
+
+      case "apCritBonus":
+        return `치명타 확률: AP × ${pp}`;
+
+      case "apToAtkRatio":
+        return `AP의 ${percent}만큼 공격력 증가`;
+
+      case "apSpdBonus":
+        return `공격 속도: AP × ${percent}`;
+
+      case "attackApBaseDamage":
+        return `타격당 기본 피해 ${decimal}`;
+
+      case "attackApRatio":
+        return `타격당 AP의 ${percent} 추가 피해`;
+
+      case "attackApHits":
+        return `추가 타격 ${decimal}회`;
+
+      default:
+        return "";
     }
+
   }).filter(Boolean).join(" / ");
 }
 
@@ -1935,7 +2012,6 @@ function getPassiveEffectText(passive, level) {
 // ==================== 패시브 효과 설명 ====================
 
 function getPassiveDescription(passive, level = 0) {
-
   const lines = [
     passive.desc || "패시브 효과",
 
@@ -1943,13 +2019,10 @@ function getPassiveDescription(passive, level = 0) {
   ];
 
   if (level < MAX_PASSIVE_LEVEL) {
-
     lines.push(
       `다음: ${getPassiveEffectText(passive, level + 1)}`
     );
-
   } else {
-
     lines.push("최대 강화 달성");
   }
 
@@ -1960,7 +2033,6 @@ function getPassiveDescription(passive, level = 0) {
 // ==================== 패시브 강화 UI ====================
 
 export function renderPassives() {
-
   DOM.passives.replaceChildren();
 
   if (
@@ -1974,7 +2046,7 @@ export function renderPassives() {
   const passives = getPassives(state.classKey);
 
 
-  // ==================== 보유 패시브 포인트 ====================
+  // 보유 패시브 포인트
 
   const pointInfo = document.createElement("p");
 
@@ -1989,10 +2061,9 @@ export function renderPassives() {
   DOM.passives.appendChild(pointInfo);
 
 
-  // ==================== 패시브 강화 목록 ====================
+  // 패시브 강화 목록
 
   for (const passive of passives) {
-
     const level = getPassiveLevel(
       state.passives,
       passive.id
@@ -2001,7 +2072,6 @@ export function renderPassives() {
     const maxLevel = level >= MAX_PASSIVE_LEVEL;
 
     const button = createChoiceButton({
-
       title:
         `${passive.name} (${level}/${MAX_PASSIVE_LEVEL})`,
 
@@ -2033,7 +2103,6 @@ export function renderPassives() {
     const description = button.querySelector("small");
 
     if (description) {
-
       description.style.whiteSpace = "pre-line";
 
       description.style.lineHeight = "1.6";
@@ -2053,13 +2122,11 @@ export function renderPassives() {
 // ==================== 특수 아이템 인벤토리 ====================
 
 export function renderItems() {
-
   let inventory = document.getElementById(
     "specialItemInventory"
   );
 
   if (!inventory) {
-
     inventory = document.createElement("section");
 
     inventory.id = "specialItemInventory";
@@ -2100,7 +2167,6 @@ export function renderItems() {
   // ==================== 오만의 왕관 요약 ====================
 
   if (crown.active) {
-
     const summary = document.createElement("div");
 
     summary.className = "crown-summary";
@@ -2150,7 +2216,6 @@ export function renderItems() {
   // ==================== 보유 아이템이 없는 경우 ====================
 
   if (items.length === 0) {
-
     const empty = document.createElement("p");
 
     empty.className = "special-item-empty";
@@ -2180,38 +2245,34 @@ export function renderItems() {
   // ==================== 아이템 카드 생성 ====================
 
   for (const item of items) {
-
     const card = document.createElement("div");
 
     card.className = "special-item-card";
 
     if (item.count >= ITEM_CONFIG.maxStack) {
-
       card.classList.add("max-stack");
     }
 
 
-    // ==================== 오만의 왕관 ====================
+    // 오만의 왕관
 
     if (item.id === "arroganceCrown") {
-
       card.classList.add("crown-item");
 
       card.style.borderColor = "#b59449";
     }
 
 
-    // ==================== 무효화된 아이템 ====================
+    // 무효화된 아이템
 
     if (item.disabled) {
-
       card.classList.add("disabled-item");
 
       card.style.opacity = "0.55";
     }
 
 
-    // ==================== 아이템 아이콘 ====================
+    // 아이템 아이콘
 
     const icon = document.createElement("span");
 
@@ -2220,12 +2281,11 @@ export function renderItems() {
     icon.textContent = item.emoji;
 
     if (item.disabled) {
-
       icon.style.filter = "grayscale(1)";
     }
 
 
-    // ==================== 아이템 정보 ====================
+    // 아이템 정보
 
     const info = document.createElement("div");
 
@@ -2238,7 +2298,6 @@ export function renderItems() {
     name.textContent = item.name;
 
     if (item.disabled) {
-
       name.textContent += " [무효화]";
     }
 
@@ -2249,21 +2308,18 @@ export function renderItems() {
     let effectText = item.effectText;
 
 
-    // ==================== 무효화된 아이템 설명 ====================
+    // 무효화된 아이템 설명
 
     if (item.disabled) {
-
       effectText =
-
         item.effectText.replace(/^\[무효화\]\s*/, "") +
-
         "\n왕관 성장에 기여하는 아이템 " +
-
         `${item.count}개`;
 
     } else {
 
-      // ==================== 활성 아이템 효과 ====================
+
+      // 활성 아이템 효과
 
       switch (item.id) {
 
@@ -2289,7 +2345,7 @@ export function renderItems() {
           break;
 
 
-        // ==================== 빛나는 칼날 ====================
+        // 빛나는 칼날
 
         case "shiningBlade":
 
@@ -2301,7 +2357,7 @@ export function renderItems() {
           break;
 
 
-        // ==================== 가시 장갑 ====================
+        // 가시 장갑
 
         case "thornGloves":
 
@@ -2316,12 +2372,11 @@ export function renderItems() {
           break;
 
 
-        // ==================== 축복받은 성배 ====================
+        // 축복받은 성배
 
         case "blessedChalice":
 
           effectText +=
-
             ` / 상점 회복률 ${
               formatPercent(
                 0.2 * (1 + effects.shopHealBonus)
@@ -2331,7 +2386,7 @@ export function renderItems() {
           break;
 
 
-        // ==================== 오만의 왕관 ====================
+        // 오만의 왕관
 
         case "arroganceCrown":
 
@@ -2363,7 +2418,7 @@ export function renderItems() {
     );
 
 
-    // ==================== 보유 개수 표시 ====================
+    // 보유 개수 표시
 
     const stack = document.createElement("div");
 
@@ -2377,7 +2432,7 @@ export function renderItems() {
       `${item.count}/${ITEM_CONFIG.maxStack}`;
 
 
-    // ==================== 보유 개수 표시용 칸 ====================
+    // 보유 개수 표시용 칸
 
     const dots = document.createElement("div");
 
@@ -2388,13 +2443,11 @@ export function renderItems() {
       i < ITEM_CONFIG.maxStack;
       i++
     ) {
-
       const dot = document.createElement("span");
 
       dot.className = "special-item-dot";
 
       if (i < item.count) {
-
         dot.classList.add("filled");
       }
 
@@ -2422,11 +2475,9 @@ export function renderItems() {
 // ==================== 현재 빌드 출력 ====================
 
 export function renderBuild() {
-
   DOM.build.replaceChildren();
 
   if (!state.player) {
-
     DOM.build.textContent =
       "도전을 시작하면 표시됩니다.";
 
@@ -2447,7 +2498,7 @@ export function renderBuild() {
   const classData = getClass(state.classKey);
 
 
-  // ==================== 기본 능력치 ====================
+  // 기본 능력치
 
   const lines = [
 
@@ -2479,21 +2530,36 @@ export function renderBuild() {
   ];
 
 
-  // ==================== 클래스별 기본 공격 공식 ====================
+  // 클래스별 기본 공격 공식
 
   const ratios = classData.basicAttack;
+
   const attackParts = [];
-  if (ratios.atkRatio > 0) attackParts.push(`ATK ${formatPercent(ratios.atkRatio)}`);
-  if (ratios.apRatio > 0) attackParts.push(`AP ${formatPercent(ratios.apRatio)}`);
-  lines.push(`기본 공격 계수: ${attackParts.join(" + ")}`);
-  lines.push(`기본 공격 난수: ${formatPercent(COMBAT_CONFIG.playerDamageRandomMin)}~${formatPercent(COMBAT_CONFIG.playerDamageRandomMax)}`);
-  lines.push(`몬스터 공격 난수: ${formatPercent(COMBAT_CONFIG.enemyDamageRandomMin)}~${formatPercent(COMBAT_CONFIG.enemyDamageRandomMax)}`);
+
+  if (ratios.atkRatio > 0) {
+    attackParts.push(`ATK ${formatPercent(ratios.atkRatio)}`);
+  }
+
+  if (ratios.apRatio > 0) {
+    attackParts.push(`AP ${formatPercent(ratios.apRatio)}`);
+  }
+
+  lines.push(
+    `기본 공격 계수: ${attackParts.join(" + ")}`
+  );
+
+  lines.push(
+    `기본 공격 난수: ${formatPercent(COMBAT_CONFIG.playerDamageRandomMin)}~${formatPercent(COMBAT_CONFIG.playerDamageRandomMax)}`
+  );
+
+  lines.push(
+    `몬스터 공격 난수: ${formatPercent(COMBAT_CONFIG.enemyDamageRandomMin)}~${formatPercent(COMBAT_CONFIG.enemyDamageRandomMax)}`
+  );
 
 
-  // ==================== 오만의 왕관 ====================
+  // 오만의 왕관
 
   if (stats.crownActive) {
-
     lines.push(
 
       `오만의 왕관: 무효화 아이템 ${stats.crownCount}개`,
@@ -2513,10 +2579,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 최대 생명력 증가 ====================
+  // 최대 생명력 증가
 
   if (items.percentHp > 0) {
-
     lines.push(
       `아이템 최대 생명력 증가: +${
         formatPercent(items.percentHp)
@@ -2525,10 +2590,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 공격력 증가 ====================
+  // 공격력 증가
 
   if (items.percentAtk > 0) {
-
     lines.push(
       `아이템 공격력 증가: +${
         formatPercent(items.percentAtk)
@@ -2537,10 +2601,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 주문력 증가 ====================
+  // 주문력 증가
 
   if (items.percentAp > 0) {
-
     lines.push(
       `아이템 주문력 증가: +${
         formatPercent(items.percentAp)
@@ -2549,10 +2612,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 공격 속도 증가 ====================
+  // 공격 속도 증가
 
   if (items.flatSpd > 0) {
-
     lines.push(
       `고정 공격 속도 증가: +${
         formatDecimal(items.flatSpd)
@@ -2561,7 +2623,6 @@ export function renderBuild() {
   }
 
   if (items.percentSpd > 0) {
-
     lines.push(
       `비율 공격 속도 증가: +${
         formatPercent(items.percentSpd)
@@ -2570,10 +2631,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 치명타 확률 증가 ====================
+  // 치명타 확률 증가
 
   if (items.crit > 0) {
-
     lines.push(
       `아이템 치명타 확률 증가: +${
         formatPercentPoint(items.crit)
@@ -2582,10 +2642,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 정밀한 말벌 ====================
+  // 정밀한 말벌
 
   if (items.critDamageBonus > 0) {
-
     lines.push(
       `치명타 피해량 증가: +${
         formatPercentPoint(items.critDamageBonus)
@@ -2594,10 +2653,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 수호의 부적 ====================
+  // 수호의 부적
 
   if (items.criticalDamageReduction > 0) {
-
     lines.push(
       `받는 치명타 피해 감소: ${
         formatPercent(items.criticalDamageReduction)
@@ -2606,10 +2664,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 도적 연격 ====================
+  // 도적 연격
 
   if (stats.extraAttackChance > 0) {
-
     lines.push(
       `추가 공격 확률: ${
         formatPercent(stats.extraAttackChance)
@@ -2618,10 +2675,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 흡혈의 반지 ====================
+  // 흡혈의 반지
 
   if (items.lifesteal > 0) {
-
     lines.push(
       `기본 공격 흡혈률: ${
         formatPercent(items.lifesteal)
@@ -2630,10 +2686,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 빛나는 칼날 ====================
+  // 빛나는 칼날
 
   if (items.shiningBladeStacks > 0) {
-
     lines.push(
       `빛나는 칼날: 기본 공격당 추가 피해 ${formatNumber(
         getShiningBladeDamage(state.items, state.floor)
@@ -2642,13 +2697,12 @@ export function renderBuild() {
   }
 
 
-  // ==================== 가시 장갑 ====================
+  // 가시 장갑
 
   if (
     items.reflection > 0 ||
     items.floorReflection > 0
   ) {
-
     lines.push(
       `피격 시 반사 피해: ${
         formatNumber(
@@ -2662,20 +2716,18 @@ export function renderBuild() {
   }
 
 
-  // ==================== 불사의 증표 ====================
+  // 불사의 증표
 
   if (items.revive > 0) {
-
     lines.push(
       `남은 소생 횟수: ${items.revive}회`
     );
   }
 
 
-  // ==================== 금사의 반지 ====================
+  // 금사의 반지
 
   if (items.goldBonus > 0) {
-
     lines.push(
       `골드 획득량 증가: +${
         formatPercent(items.goldBonus)
@@ -2684,10 +2736,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 축복받은 성배 ====================
+  // 축복받은 성배
 
   if (items.shopHealBonus > 0) {
-
     lines.push(
 
       `상점 회복약 효율: +${
@@ -2703,31 +2754,28 @@ export function renderBuild() {
   }
 
 
-  // ==================== 최상급 비급서 ====================
+  // 최상급 비급서
 
   if (items.floorHp > 0) {
-
     lines.push(
       `층수 비례 HP 보너스: +${floorBonus.hp}`
     );
   }
 
   if (items.floorAtk > 0) {
-
     lines.push(
       `층수 비례 공격력: +${floorBonus.atk}`
     );
   }
 
   if (items.floorAp > 0) {
-
     lines.push(
       `층수 비례 주문력: +${floorBonus.ap}`
     );
   }
 
 
-  // ==================== 특수 아이템 등장 확률 ====================
+  // 특수 아이템 등장 확률
 
   const dropChance = getSpecialItemDropChance(
     state.items
@@ -2740,10 +2788,9 @@ export function renderBuild() {
   );
 
 
-  // ==================== 능력치 교환 페널티 ====================
+  // 능력치 교환 페널티
 
   if (items.flatSpdPenalty > 0) {
-
     lines.push(
       `고정 공격 속도 페널티: -${
         formatDecimal(items.flatSpdPenalty)
@@ -2752,7 +2799,6 @@ export function renderBuild() {
   }
 
   if (items.percentSpdPenalty > 0) {
-
     lines.push(
       `공격 속도 비율 페널티: -${
         formatPercent(items.percentSpdPenalty)
@@ -2761,7 +2807,6 @@ export function renderBuild() {
   }
 
   if (items.critPenalty > 0) {
-
     lines.push(
       `치명타 확률 페널티: -${
         formatPercentPoint(items.critPenalty)
@@ -2770,7 +2815,6 @@ export function renderBuild() {
   }
 
   if (items.critDamagePenalty > 0) {
-
     lines.push(
       `치명타 피해량 페널티: -${
         formatPercentPoint(items.critDamagePenalty)
@@ -2779,7 +2823,6 @@ export function renderBuild() {
   }
 
   if (items.percentHpPenalty > 0) {
-
     lines.push(
       `최대 생명력 페널티: -${
         formatPercent(items.percentHpPenalty)
@@ -2788,7 +2831,6 @@ export function renderBuild() {
   }
 
   if (items.damagePenalty > 0) {
-
     lines.push(
       `기본 공격 피해 페널티: -${
         formatPercent(items.damagePenalty)
@@ -2797,10 +2839,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 부러진 마검 ====================
+  // 부러진 마검
 
   if (items.atkToApConversion > 0) {
-
     lines.push(
       `공격력 전환 비율: ${
         formatPercent(items.atkToApConversion)
@@ -2813,10 +2854,9 @@ export function renderBuild() {
   }
 
 
-  // ==================== 빌드 정보 출력 ====================
+  // 빌드 정보 출력
 
   for (const line of lines) {
-
     const paragraph = document.createElement("p");
 
     paragraph.textContent = line;
@@ -2825,7 +2865,7 @@ export function renderBuild() {
   }
 
 
-  // ==================== 실시간 능력치 참조 ====================
+  // 실시간 능력치 참조
 
   const liveStats = {
     "최종 최대 HP:": "hp",
@@ -2839,12 +2879,10 @@ export function renderBuild() {
   };
 
   for (const paragraph of DOM.build.children) {
-
     for (const [label, key] of Object.entries(liveStats)) {
-
       if (paragraph.textContent.startsWith(label)) {
-
         paragraph.dataset.liveStat = key;
+
         paragraph.dataset.statLabel = label;
 
         break;
@@ -2853,7 +2891,7 @@ export function renderBuild() {
   }
 
 
-  // ==================== 패시브 보유 현황 ====================
+  // 패시브 보유 현황
 
   const passiveSection = document.createElement("section");
 
@@ -2866,7 +2904,6 @@ export function renderBuild() {
   passiveSection.appendChild(passiveHeading);
 
   for (const passive of classData.passives) {
-
     const level = getPassiveLevel(
       state.passives,
       passive.id
@@ -2878,7 +2915,7 @@ export function renderBuild() {
       `${passive.name}: ${level}/${MAX_PASSIVE_LEVEL}`;
 
 
-    // ==================== 패시브 상세 설명 ====================
+    // 패시브 상세 설명
 
     const description = document.createElement("small");
 
@@ -2896,10 +2933,9 @@ export function renderBuild() {
     paragraph.appendChild(description);
 
 
-    // ==================== 최대 강화 표시 ====================
+    // 최대 강화 표시
 
     if (level === MAX_PASSIVE_LEVEL) {
-
       paragraph.className = "conditional-active";
     }
 
@@ -2909,7 +2945,7 @@ export function renderBuild() {
   DOM.build.appendChild(passiveSection);
 
 
-  // ==================== 조건부 효과 표시 영역 ====================
+  // 조건부 효과 표시 영역
 
   const conditionalEffects = document.createElement("div");
 
@@ -2920,7 +2956,7 @@ export function renderBuild() {
   renderConditionalEffects();
 
 
-  // ==================== 특수 아이템 인벤토리 ====================
+  // 특수 아이템 인벤토리
 
   renderItems();
 }
@@ -2929,7 +2965,6 @@ export function renderBuild() {
 // ==================== 실시간 빌드 능력치 갱신 ====================
 
 function renderLiveBuildStats() {
-
   if (!state.player || !DOM.build) {
     return;
   }
@@ -2941,7 +2976,6 @@ function renderLiveBuildStats() {
   );
 
   for (const element of elements) {
-
     const key = element.dataset.liveStat;
 
     const label = element.dataset.statLabel;
@@ -2964,7 +2998,6 @@ function renderLiveBuildStats() {
         break;
 
       case "crit":
-
       case "critMultiplier":
 
         text = formatPercent(value);
@@ -2983,7 +3016,6 @@ function renderLiveBuildStats() {
     const nextText = `${label} ${text}`;
 
     if (element.textContent !== nextText) {
-
       element.textContent = nextText;
     }
   }
@@ -2993,7 +3025,6 @@ function renderLiveBuildStats() {
 // ==================== 조건부 효과 출력 ====================
 
 export function renderConditionalEffects() {
-
   const container = document.getElementById(
     "conditionalEffects"
   );
@@ -3009,13 +3040,11 @@ export function renderConditionalEffects() {
   const stats = getPlayerStats();
 
   function appendEffect(text, active = null) {
-
     const paragraph = document.createElement("p");
 
     paragraph.textContent = text;
 
     if (active !== null) {
-
       paragraph.className = active
         ? "conditional-active"
         : "conditional-inactive";
@@ -3025,10 +3054,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 피해 감소 ====================
+  // 피해 감소
 
   if (stats.damageReduction > 0) {
-
     appendEffect(
       `현재 기본 피해 감소: ${
         formatPercent(stats.damageReduction)
@@ -3037,10 +3065,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 기본 공격 피해 증가 ====================
+  // 기본 공격 피해 증가
 
   if (stats.damageBonus > 0) {
-
     appendEffect(
       `상시 기본 공격 피해 증가: ${
         formatPercent(stats.damageBonus)
@@ -3049,7 +3076,7 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 기본 공격 피해 최종 배율 ====================
+  // 기본 공격 피해 최종 배율
 
   if (
     stats.basicAttackMultiplier !== 1 ||
@@ -3057,7 +3084,6 @@ export function renderConditionalEffects() {
     stats.lowHpDamageBonus > 0 ||
     stats.damagePenalty > 0
   ) {
-
     const damageMultiplier = Math.max(
       0,
       1 +
@@ -3068,18 +3094,18 @@ export function renderConditionalEffects() {
 
     appendEffect(
       `현재 기본 공격 피해 배율: ×${
-        formatDecimal(stats.basicAttackMultiplier * damageMultiplier)
+        formatDecimal(
+          stats.basicAttackMultiplier * damageMultiplier
+        )
       }`
     );
   }
 
 
-  // ==================== 현재 피해 감소 합계 ====================
+  // 현재 피해 감소 합계
 
   const currentReduction =
-
     stats.damageReduction +
-
     stats.fullHpDamageReduction;
 
   if (
@@ -3087,7 +3113,6 @@ export function renderConditionalEffects() {
     stats.guardChance > 0 ||
     stats.criticalDamageReduction > 0
   ) {
-
     appendEffect(
       `현재 일반 피격 피해 감소율: ${
         formatPercent(currentReduction)
@@ -3105,7 +3130,6 @@ export function renderConditionalEffects() {
   }
 
   if (currentReduction >= 1) {
-
     appendEffect(
       "받는 피해 완전 무효화",
       true
@@ -3113,10 +3137,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 수호자의 망토 ====================
+  // 수호자의 망토
 
   if (stats.guardChance > 0) {
-
     appendEffect(
 
       `수호자의 망토: ${
@@ -3132,10 +3155,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 사냥하는 말벌 ====================
+  // 사냥하는 말벌
 
   if (items.lowEnemyHpCritBonus > 0) {
-
     const active =
       stats.lowEnemyHpCritBonus > 0;
 
@@ -3154,10 +3176,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 부러진 마검 ====================
+  // 부러진 마검
 
   if (items.atkToApConversion > 0) {
-
     appendEffect(
 
       `부러진 마검: ATK -${
@@ -3171,10 +3192,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 전사 : 응징 ====================
+  // 전사 : 응징
 
   if (stats.counterDamage > 0) {
-
     appendEffect(
       `응징 반격 피해: ${
         formatNumber(stats.counterDamage)
@@ -3183,7 +3203,7 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 전사 : 불굴의 의지 ====================
+  // 전사 : 불굴의 의지
 
   if (stats.indomitableReductionCap > 0) {
     appendEffect(
@@ -3192,40 +3212,55 @@ export function renderConditionalEffects() {
     );
   }
 
-  // ==================== 전사 : 광전사의 투지 ====================
 
-  if (getPassiveLevel(state.passives, "warrior_berserk") > 0) {
+  // 전사 : 광전사의 투지
+
+  if (
+    getPassiveLevel(state.passives, "warrior_berserk") > 0
+  ) {
     const active = stats.isBerserk;
+
     appendEffect(
       `광전사의 투지 (HP 50% 이하): ${active ? "[발동 중]" : "[대기 중]"}`,
       active
     );
+
     if (active) {
-      appendEffect(`기본 공격 피해 +${formatPercent(stats.lowHpBasicAttackDamageBonus)} / 고정 피해 감소 ${formatNumber(stats.berserkFlatDamageReduction)}`, true);
+      appendEffect(
+        `기본 공격 피해 +${formatPercent(stats.lowHpBasicAttackDamageBonus)} / 고정 피해 감소 ${formatNumber(stats.berserkFlatDamageReduction)}`,
+        true
+      );
     }
   }
 
-  // ==================== 전사 : 최후의 일격 ====================
 
-  if (getPassiveLevel(state.passives, "warrior_last_strike") > 0) {
+  // 전사 : 최후의 일격
+
+  if (
+    getPassiveLevel(state.passives, "warrior_last_strike") > 0
+  ) {
     const active = stats.isLastStrike;
+
     appendEffect(
       `최후의 일격 (HP 25% 이하): ${active ? "[발동 중]" : "[대기 중]"}`,
       active
     );
+
     if (active) {
-      appendEffect(`치명타 확률 +${formatPercentPoint(stats.lowHpCritBonus)} / 치명타 피해량 +${formatPercentPoint(stats.lowHpCritDamageBonus)}`, true);
+      appendEffect(
+        `치명타 확률 +${formatPercentPoint(stats.lowHpCritBonus)} / 치명타 피해량 +${formatPercentPoint(stats.lowHpCritDamageBonus)}`,
+        true
+      );
     }
   }
 
 
-  // ==================== 마법사 : 마력 폭발 ====================
+  // 마법사 : 마력 폭발
 
   if (
     state.classKey === "mage" &&
     stats.magicBurstHits > 0
   ) {
-
     const damage = stats.magicBurstDamage;
 
     const hits = stats.magicBurstHits;
@@ -3245,10 +3280,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 광전사의 심장 ====================
+  // 광전사의 심장
 
   if (items.lowHpDamageBonus > 0) {
-
     const active = stats.lowHpDamageBonus > 0;
 
     appendEffect(
@@ -3264,10 +3298,9 @@ export function renderConditionalEffects() {
   }
 
 
-  // ==================== 순결의 방패 ====================
+  // 순결의 방패
 
   if (items.fullHpDamageReduction > 0) {
-
     const active = stats.fullHpDamageReduction > 0;
 
     appendEffect(
@@ -3287,9 +3320,7 @@ export function renderConditionalEffects() {
 // ==================== 도전 결과 출력 ====================
 
 export function renderResult() {
-
   if (state.phase === "victory") {
-
     DOM.gameOverTitle.textContent =
       "탑 정복 성공!";
 
@@ -3297,29 +3328,22 @@ export function renderResult() {
       `${state.floor}층을 모두 클리어했습니다.`;
 
   } else if (state.phase === "dead") {
-
     DOM.gameOverTitle.textContent =
       "도전 실패";
 
     const stats = getPlayerStats();
 
 
-    // ==================== 최대 생명력 감소 사망 ====================
+    // 최대 생명력 감소 사망
 
     if (stats && stats.hp <= 0) {
-
       DOM.result.textContent =
-
         "최대 생명력이 소진되어 사망했습니다. " +
-
         `최종 기록: ${getHighestFloor()}층 클리어`;
 
     } else {
-
       DOM.result.textContent =
-
         `${state.floor}층에서 쓰러졌습니다. ` +
-
         `최종 기록: ${getHighestFloor()}층 클리어`;
     }
   }
@@ -3328,8 +3352,10 @@ export function renderResult() {
 
 // ==================== 저장 상태 출력 ====================
 
-export function renderSaveStatus(message) {
+// 기존 도전 종료 시 기록 안내 기능 유지.
+// 자동 저장 실패 경고 UI는 추가하지 않음.
 
+export function renderSaveStatus(message) {
   DOM.saveStatus.textContent = message;
 }
 
@@ -3337,7 +3363,6 @@ export function renderSaveStatus(message) {
 // ==================== 진행 단계별 패널 출력 ====================
 
 export function renderPanels() {
-
   const selectingPassive =
     state.phase === "passiveSetup";
 
@@ -3345,10 +3370,9 @@ export function renderPanels() {
     state.phase === "shop";
 
 
-  // ==================== 도전 포기 버튼 ====================
+  // 도전 포기 버튼
 
   if (DOM.abandonRun) {
-
     const canAbandon = [
       "rolling",
       "passiveSetup",
@@ -3361,11 +3385,10 @@ export function renderPanels() {
       DOM.abandonRun,
       canAbandon
     );
-
   }
 
 
-  // ==================== 클래스 선택 ====================
+  // 클래스 선택
 
   setVisible(
     DOM.setup,
@@ -3373,7 +3396,7 @@ export function renderPanels() {
   );
 
 
-  // ==================== 초기 능력치 선택 ====================
+  // 초기 능력치 선택
 
   setVisible(
     DOM.statPanel,
@@ -3381,7 +3404,7 @@ export function renderPanels() {
   );
 
 
-  // ==================== 보상 선택 ====================
+  // 보상 선택
 
   setVisible(
     DOM.rewardPanel,
@@ -3389,7 +3412,7 @@ export function renderPanels() {
   );
 
 
-  // ==================== 성장 및 초기 패시브 선택 ====================
+  // 성장 및 초기 패시브 선택
 
   setVisible(
     DOM.progressPanel,
@@ -3397,7 +3420,7 @@ export function renderPanels() {
   );
 
 
-  // ==================== 일반 상점 표시 ====================
+  // 일반 상점 표시
 
   setVisible(
     getElement("shopSection"),
@@ -3410,54 +3433,46 @@ export function renderPanels() {
   );
 
 
-  // ==================== 패널 제목 변경 ====================
+  // 패널 제목 변경
 
   const progressTitle =
     getElement("progressTitle");
 
   if (progressTitle) {
-
     progressTitle.textContent =
       selectingPassive
         ? "초기 패시브 선택"
         : "성장 및 상점";
-
   }
 
 
-  // ==================== 패시브 제목 변경 ====================
+  // 패시브 제목 변경
 
   const passiveTitle =
     getElement("passiveTitle");
 
   if (passiveTitle) {
-
     passiveTitle.textContent =
       selectingPassive
         ? "시작 패시브"
         : "패시브 강화";
-
   }
 
 
-  // ==================== 패시브 설명 변경 ====================
+  // 패시브 설명 변경
 
   const passiveDescription =
     getElement("passiveDescription");
 
   if (passiveDescription) {
-
     passiveDescription.textContent =
       selectingPassive
-
         ? "첫 전투 전에 원하는 패시브를 하나 해금하세요."
-
         : "엘리트 몬스터를 처치하면 패시브 포인트를 1점 획득합니다. 각각의 패시브는 최대 3레벨까지 강화할 수 있습니다.";
-
   }
 
 
-  // ==================== 게임 종료 ====================
+  // 게임 종료
 
   setVisible(
     DOM.gameOver,
@@ -3467,23 +3482,17 @@ export function renderPanels() {
   );
 
 
-  // ==================== 전투 시작 버튼 ====================
+  // 전투 시작 버튼
 
   DOM.nextFloor.textContent =
     selectingPassive
-
       ? "첫 전투 시작 →"
-
       : "다음 층 도전 →";
-
 
   DOM.nextFloor.disabled =
     selectingPassive
-
       ? state.passivePoints !== 0
-
       : !shopping;
-
 }
 
 
@@ -3493,7 +3502,6 @@ export function addLog(
   message,
   type = "normal"
 ) {
-
   const paragraph = document.createElement("p");
 
   paragraph.textContent = message;
@@ -3509,7 +3517,6 @@ export function addLog(
   // 로그 최대 100개 유지
 
   while (DOM.logs.childElementCount > 100) {
-
     DOM.logs.firstElementChild.remove();
   }
 
@@ -3521,7 +3528,6 @@ export function addLog(
 // ==================== 전투 로그 초기화 ====================
 
 export function clearLogs() {
-
   DOM.logs.replaceChildren();
 }
 
@@ -3529,25 +3535,21 @@ export function clearLogs() {
 // ==================== 전투 이벤트 처리 ====================
 
 export function renderBattleEvent(event) {
-
   if (!event) {
     return;
   }
 
 
-  // ==================== 일반 공격 ====================
+  // 일반 공격
 
   if (event.type === "attack") {
-
     showDamagePopup(event);
 
     playAttackEffect(event);
 
     const attacker =
       event.attacker === "player"
-
         ? getClass(state.classKey).name
-
         : state.enemy.name;
 
     const critical = event.critical
@@ -3584,10 +3586,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 특수 아이템 피해 증가 ====================
+  // 특수 아이템 피해 증가
 
   if (event.type === "damageBonus") {
-
     addLog(
       event.message,
       "damage-bonus"
@@ -3597,10 +3598,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 기본 공격 피해 감소 ====================
+  // 기본 공격 피해 감소
 
   if (event.type === "damagePenalty") {
-
     addLog(
       event.message,
       "reduction"
@@ -3610,10 +3610,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 수호자의 망토 ====================
+  // 수호자의 망토
 
   if (event.type === "guard") {
-
     playGuardEffect(event);
 
     showDamagePopup(event);
@@ -3627,10 +3626,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 피해 완전 무효화 ====================
+  // 피해 완전 무효화
 
   if (event.type === "damageNullified") {
-
     showDamagePopup(event);
 
     addLog(
@@ -3642,24 +3640,25 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 빛나는 칼날 ====================
+  // 빛나는 칼날
 
   if (event.type === "shiningBlade") {
-
     showDamagePopup(event);
 
-    // 별도 아바타 애니메이션을 실행하지 않아 기존 공격 및
-    // 마력 폭발, 사망 연출을 중단하지 않음.
-    addLog(event.message, "damage-bonus");
+    // 기존 공격, 마력 폭발, 사망 연출 유지
+
+    addLog(
+      event.message,
+      "damage-bonus"
+    );
 
     return;
   }
 
 
-  // ==================== 흡혈의 반지 ====================
+  // 흡혈의 반지
 
   if (event.type === "lifesteal") {
-
     showDamagePopup(event);
 
     addLog(
@@ -3671,10 +3670,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 전사 : 응징 ====================
+  // 전사 : 응징
 
   if (event.type === "counterAttack") {
-
     showDamagePopup(event);
 
     playReflectionEffect();
@@ -3688,13 +3686,9 @@ export function renderBattleEvent(event) {
   }
 
 
-
-
-
-  // ==================== 가시 장갑 ====================
+  // 가시 장갑
 
   if (event.type === "reflection") {
-
     showDamagePopup(event);
 
     playReflectionEffect();
@@ -3708,10 +3702,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 불사의 증표 ====================
+  // 불사의 증표
 
   if (event.type === "revive") {
-
     playReviveEffect(event);
 
     showDamagePopup(event);
@@ -3725,10 +3718,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 피해 감소 ====================
+  // 피해 감소
 
   if (event.type === "damageReduction") {
-
     showDamagePopup(event);
 
     addLog(
@@ -3740,10 +3732,9 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 도적 : 연격 ====================
+  // 도적 : 연격
 
   if (event.type === "extraAttack") {
-
     showDamagePopup(event);
 
     addLog(
@@ -3755,9 +3746,10 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 마법사 : 마력 폭발 ====================
+  // 마법사 : 마력 폭발
 
   if (event.type === "magicBurst") {
+
 
     // 개별 타격 피해 팝업 출력
 
@@ -3767,7 +3759,6 @@ export function renderBattleEvent(event) {
     // 첫 번째 타격에서 전체 다단히트 연출 실행
 
     if ((event.hit ?? 1) === 1) {
-
       playMagicBurstEffect(
         event.hitCount ?? 1,
         event.totalDuration ?? VISUAL_CONFIG.magicBurstDuration
@@ -3783,21 +3774,19 @@ export function renderBattleEvent(event) {
   }
 
 
-  // ==================== 승리 및 패배 ====================
+  // 승리 및 패배
 
   if (
     event.type === "win" ||
     event.type === "lose"
   ) {
-
     playDeathEffect(event);
   }
 
 
-  // ==================== 결과 로그 ====================
+  // 결과 로그
 
   if (event.message) {
-
     addLog(
 
       event.message,
@@ -3813,7 +3802,6 @@ export function renderBattleEvent(event) {
 // ==================== 전투 화면 갱신 ====================
 
 export function renderCombat() {
-
   renderBackground();
 
   renderEnvironment(state.floor);
@@ -3833,7 +3821,6 @@ export function renderCombat() {
 // ==================== 전체 화면 갱신 ====================
 
 export function renderAll() {
-
   renderCombat();
 
   renderPanels();
